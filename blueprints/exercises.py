@@ -117,7 +117,7 @@ def register_exercise():
                 if error is None:
                     conn.commit()
                     flash(f'¡{exercise_type} registrado con éxito! Calorías quemadas: {calories} Kcal', 'success')
-                    return redirect(url_for('exercises.history'))
+                    return redirect(url_for('dashboard.index'))
 
             except Exception as e:
                 error = f"Error al registrar el ejercicio: {e}"
