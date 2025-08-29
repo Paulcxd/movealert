@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 
 exercises_bp = Blueprint('exercises', __name__, template_folder='../templates/exercises')
 
-# --- NUEVO: Factores de tiempo por ejercicio para el cálculo de calorías ---
+# --- Factores de tiempo por ejercicio para el cálculo de calorías ---
 EXERCISE_TIME_FACTORS = {
     'Sentadillas': 4,       # 4 segundos por repetición (bajar y subir)
     'Zancadas': 5,          # 5 segundos por repetición (ambas piernas)
@@ -24,24 +24,20 @@ def calculate_calories(exercise_name, count_or_duration, user_weight_kg, met_val
         return 0
 
     if exercise_name == 'Plancha':
-        # Duración ya está en segundos, convertir a horas
         duration_seconds = count_or_duration
     else:
-        # Usar factor de tiempo específico para cada ejercicio
-        time_per_unit = EXERCISE_TIME_FACTORS.get(exercise_name, 3) # Valor por defecto si no se encuentra
+        time_per_unit = EXERCISE_TIME_FACTORS.get(exercise_name, 3)
         duration_seconds = count_or_duration * time_per_unit
     
-    duration_hours = duration_seconds / 3600 # Convertir segundos totales a horas
+    duration_hours = duration_seconds / 3600
     calories = met_value * user_weight_kg * duration_hours
     
-    return round(max(calories, 0), 2) # Asegurar que no sea negativo
+    return round(max(calories, 0), 2)
 
-
-# Función auxiliar para formatear entradas de la base de datos
+# Función auxiliar para formatear entradas de la base de datos (sin cambios)
 def format_entries(raw_entries):
     formatted = []
     for entry in raw_entries:
-        # entry_id, timestamp, count_or_duration, calories_burned
         entry_id, timestamp, value, calories_burned = entry
         local_time = timestamp.astimezone(timezone.utc).astimezone(None)
         formatted.append({
@@ -76,7 +72,6 @@ def register_exercise():
     if request.method == 'POST':
         exercise_type = request.form['exercise_type']
         value_input = request.form['value']
-        # notes = request.form.get('notes', '') # <-- ELIMINADO
 
         error = None
         conn = None
@@ -86,7 +81,7 @@ def register_exercise():
             error = 'Tipo de ejercicio y valor son requeridos.'
         else:
             try:
-                value = int(value_input) # Para repeticiones o segundos de plancha
+                value = int(value_input)
                 if value <= 0:
                     error = 'El valor debe ser un número positivo.'
             except ValueError:
@@ -97,19 +92,15 @@ def register_exercise():
                 conn = get_db_connection()
                 cur = conn.cursor()
 
-                # Obtener valores MET y peso del usuario para el cálculo de calorías
                 cur.execute("SELECT exercise_name, met_value FROM exercise_met_values WHERE exercise_name = %s", (exercise_type,))
                 met_value_row = cur.fetchone()
                 
-                # Convertir el valor MET de la base de datos a float antes de pasarlo
-                met_values_dict = {met_value_row[0]: float(met_value_row[1])} if met_value_row else {} # <-- CORRECCIÓN AQUÍ
+                met_values_dict = {met_value_row[0]: float(met_value_row[1])} if met_value_row else {}
 
-                user_weight_kg = float(g.user.get('weight_kg', 70)) if g.user and g.user.get('weight_kg') else 70.0 # Asegura que el peso sea float
+                user_weight_kg = float(g.user.get('weight_kg', 70)) if g.user and g.user.get('weight_kg') else 70.0
 
                 calories = calculate_calories(exercise_type, value, user_weight_kg, met_values_dict)
 
-                # Guardar el registro en la tabla correspondiente
-                # No es necesario añadir el campo 'notes' en la consulta SQL ni en la tabla
                 if exercise_type == 'Sentadillas':
                     cur.execute("INSERT INTO squat_entries (user_id, squats_count, calories_burned) VALUES (%s, %s, %s)", (user_id, value, calories))
                 elif exercise_type == 'Zancadas':
@@ -130,12 +121,14 @@ def register_exercise():
 
             except Exception as e:
                 error = f"Error al registrar el ejercicio: {e}"
-                print(f"Error detailed: {e}") # Para ver más detalles en el log del servidor
+                print(f"Error detailed: {e}")
         
         if error:
             flash(error, 'error')
 
-    return render_template('register_exercise.html', exercise_types=exercise_types)
+    # Asegurarse de pasar EXERCISE_TIME_FACTORS en ambos casos (GET y POST con error)
+    return render_template('register_exercise.html', exercise_types=exercise_types, exercise_time_factors=EXERCISE_TIME_FACTORS)
+
 
 
 @exercises_bp.route('/history', methods=('GET',))
