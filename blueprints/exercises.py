@@ -11,7 +11,9 @@ exercises_bp = Blueprint('exercises', __name__, template_folder='../templates/ex
 # Para ejercicios de repeticiones, asumimos un tiempo promedio por repetición
 # o un "factor de equivalencia de tiempo" para el MET.
 def calculate_calories(exercise_name, count_or_duration, user_weight_kg, met_values):
-    met_value = met_values.get(exercise_name, 0)
+    # Convertir met_value a float inmediatamente para evitar errores de tipo
+    met_value = float(met_values.get(exercise_name, 0)) # <-- CORRECCIÓN AQUÍ
+    
     if met_value == 0 or user_weight_kg is None or user_weight_kg <= 0:
         return 0
 
@@ -67,8 +69,8 @@ def register_exercise():
     if request.method == 'POST':
         exercise_type = request.form['exercise_type']
         value_input = request.form['value']
-        notes = request.form.get('notes', '')
-        
+        # notes = request.form.get('notes', '') # <-- ELIMINADO
+
         error = None
         conn = None
         cur = None
@@ -89,15 +91,18 @@ def register_exercise():
                 cur = conn.cursor()
 
                 # Obtener valores MET y peso del usuario para el cálculo de calorías
-                cur.execute("SELECT met_value FROM exercise_met_values WHERE exercise_name = %s", (exercise_type,))
+                cur.execute("SELECT exercise_name, met_value FROM exercise_met_values WHERE exercise_name = %s", (exercise_type,))
                 met_value_row = cur.fetchone()
-                met_values_dict = {exercise_type: met_value_row[0]} if met_value_row else {}
+                
+                # Convertir el valor MET de la base de datos a float antes de pasarlo
+                met_values_dict = {met_value_row[0]: float(met_value_row[1])} if met_value_row else {} # <-- CORRECCIÓN AQUÍ
 
-                user_weight_kg = g.user.get('weight_kg')
+                user_weight_kg = float(g.user.get('weight_kg', 70)) if g.user and g.user.get('weight_kg') else 70.0 # Asegura que el peso sea float
 
                 calories = calculate_calories(exercise_type, value, user_weight_kg, met_values_dict)
 
                 # Guardar el registro en la tabla correspondiente
+                # No es necesario añadir el campo 'notes' en la consulta SQL ni en la tabla
                 if exercise_type == 'Sentadillas':
                     cur.execute("INSERT INTO squat_entries (user_id, squats_count, calories_burned) VALUES (%s, %s, %s)", (user_id, value, calories))
                 elif exercise_type == 'Zancadas':
@@ -118,11 +123,13 @@ def register_exercise():
 
             except Exception as e:
                 error = f"Error al registrar el ejercicio: {e}"
+                print(f"Error detailed: {e}") # Para ver más detalles en el log del servidor
         
         if error:
             flash(error, 'error')
 
     return render_template('register_exercise.html', exercise_types=exercise_types)
+
 
 @exercises_bp.route('/history', methods=('GET',))
 @login_required
