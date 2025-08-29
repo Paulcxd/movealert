@@ -3,6 +3,7 @@ from blueprints.auth import login_required
 from config import get_db_connection
 import psycopg2
 from datetime import datetime, timedelta, timezone
+from collections import defaultdict # Para agrupar datos fácilmente
 
 stats_bp = Blueprint('stats', __name__, template_folder='../templates/stats')
 
@@ -12,34 +13,87 @@ def progress():
     user_id = g.user['id']
     conn = None
     cur = None
-    weekly_summary = {}
     
+    # Datos para el resumen semanal/mensual
+    weekly_summary_calories = defaultdict(float)
+    monthly_summary_calories = defaultdict(float)
+    
+    # Datos para totales de por vida (lifetime totals)
+    lifetime_totals = {
+        'total_calories': 0.0,
+        'total_squats': 0,
+        'total_lunges': 0,
+        'total_pushups': 0,
+        'total_calf_raises': 0,
+        'total_plank_duration': 0 # en segundos
+    }
+
     try:
         conn = get_db_connection()
         cur = conn.cursor()
 
-        # Ejemplo: Sumar sentadillas por semana (muy simplificado)
-        # Necesitarías una lógica más compleja para promedios, comparaciones, etc.
-        # Esto es solo un ejemplo de cómo podrías empezar a obtener datos.
+        # --- Obtener totales de por vida ---
+        # Sumar calorías quemadas de todas las entradas
+        cur.execute("SELECT COALESCE(SUM(calories_burned), 0.0) FROM squat_entries WHERE user_id = %s", (user_id,))
+        lifetime_totals['total_calories'] += float(cur.fetchone()[0])
+        cur.execute("SELECT COALESCE(SUM(calories_burned), 0.0) FROM lunge_entries WHERE user_id = %s", (user_id,))
+        lifetime_totals['total_calories'] += float(cur.fetchone()[0])
+        cur.execute("SELECT COALESCE(SUM(calories_burned), 0.0) FROM pushup_entries WHERE user_id = %s", (user_id,))
+        lifetime_totals['total_calories'] += float(cur.fetchone()[0])
+        cur.execute("SELECT COALESCE(SUM(calories_burned), 0.0) FROM calf_raise_entries WHERE user_id = %s", (user_id,))
+        lifetime_totals['total_calories'] += float(cur.fetchone()[0])
+        cur.execute("SELECT COALESCE(SUM(calories_burned), 0.0) FROM plank_entries WHERE user_id = %s", (user_id,))
+        lifetime_totals['total_calories'] += float(cur.fetchone()[0])
+
+        lifetime_totals['total_calories'] = round(lifetime_totals['total_calories'], 2)
+
+        # Sumar repeticiones/duraciones de por vida
+        cur.execute("SELECT COALESCE(SUM(squats_count), 0) FROM squat_entries WHERE user_id = %s", (user_id,))
+        lifetime_totals['total_squats'] = cur.fetchone()[0]
+        cur.execute("SELECT COALESCE(SUM(lunges_count), 0) FROM lunge_entries WHERE user_id = %s", (user_id,))
+        lifetime_totals['total_lunges'] = cur.fetchone()[0]
+        cur.execute("SELECT COALESCE(SUM(pushups_count), 0) FROM pushup_entries WHERE user_id = %s", (user_id,))
+        lifetime_totals['total_pushups'] = cur.fetchone()[0]
+        cur.execute("SELECT COALESCE(SUM(calf_raises_count), 0) FROM calf_raise_entries WHERE user_id = %s", (user_id,))
+        lifetime_totals['total_calf_raises'] = cur.fetchone()[0]
+        cur.execute("SELECT COALESCE(SUM(duration_seconds), 0) FROM plank_entries WHERE user_id = %s", (user_id,))
+        lifetime_totals['total_plank_duration'] = cur.fetchone()[0]
+
+        # --- Obtener calorías quemadas por semana/mes ---
+        # Combina todas las entradas de calorías en una sola consulta para agrupar
         cur.execute("""
-            SELECT
-                EXTRACT(WEEK FROM timestamp) as week_num,
-                EXTRACT(YEAR FROM timestamp) as year_num,
-                SUM(squats_count) as total_squats
-            FROM squat_entries
-            WHERE user_id = %s
-            GROUP BY year_num, week_num
-            ORDER BY year_num DESC, week_num DESC
-            LIMIT 5;
-        """, (user_id,))
-        weekly_squats_data = cur.fetchall()
+            SELECT timestamp, calories_burned FROM squat_entries WHERE user_id = %s
+            UNION ALL
+            SELECT timestamp, calories_burned FROM lunge_entries WHERE user_id = %s
+            UNION ALL
+            SELECT timestamp, calories_burned FROM pushup_entries WHERE user_id = %s
+            UNION ALL
+            SELECT timestamp, calories_burned FROM calf_raise_entries WHERE user_id = %s
+            UNION ALL
+            SELECT timestamp, calories_burned FROM plank_entries WHERE user_id = %s
+            ORDER BY timestamp;
+        """, (user_id, user_id, user_id, user_id, user_id))
+        all_calorie_entries = cur.fetchall()
 
-        for row in weekly_squats_data:
-            week_key = f"Semana {int(row[0])}, {int(row[1])}"
-            weekly_summary[week_key] = {'squats': row[2]}
+        for timestamp, calories in all_calorie_entries:
+            if calories is not None:
+                # Resumen semanal
+                week_start = timestamp - timedelta(days=timestamp.weekday()) # Lunes como inicio de semana
+                week_key = week_start.strftime('%Y-%m-%d')
+                weekly_summary_calories[week_key] += float(calories)
 
-        # También podrías obtener datos de calorías quemadas totales, etc.
-        # (Esto requerirá más consultas y una lógica más avanzada)
+                # Resumen mensual
+                month_key = timestamp.strftime('%Y-%m')
+                monthly_summary_calories[month_key] += float(calories)
+        
+        # Redondear valores de los diccionarios
+        weekly_summary_calories = {k: round(v, 2) for k, v in weekly_summary_calories.items()}
+        monthly_summary_calories = {k: round(v, 2) for k, v in monthly_summary_calories.items()}
+
+        # Ordenar por fecha (descendente)
+        weekly_summary_calories = dict(sorted(weekly_summary_calories.items(), reverse=True))
+        monthly_summary_calories = dict(sorted(monthly_summary_calories.items(), reverse=True))
+
 
     except psycopg2.Error as e:
         flash(f'Error de base de datos al cargar estadísticas: {e}', 'error')
@@ -51,4 +105,7 @@ def progress():
         if cur: cur.close()
         if conn: conn.close()
 
-    return render_template('progress.html', weekly_summary=weekly_summary)
+    return render_template('progress.html', 
+                           lifetime_totals=lifetime_totals,
+                           weekly_summary_calories=weekly_summary_calories,
+                           monthly_summary_calories=monthly_summary_calories)
