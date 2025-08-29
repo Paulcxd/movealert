@@ -3,6 +3,8 @@ from blueprints.auth import login_required
 from config import get_db_connection, hash_password, verify_password
 import psycopg2
 from datetime import datetime
+# Importar la función de cálculo de calorías y factores de tiempo desde el blueprint de ejercicios
+from blueprints.exercises import calculate_calories, EXERCISE_TIME_FACTORS 
 
 profile_bp = Blueprint('profile', __name__, template_folder='../templates/profile')
 
@@ -23,7 +25,12 @@ def settings():
     conn = None
     cur = None
     user_data = None
-    daily_goals = DEFAULT_DAILY_GOALS.copy() # Usar una copia de los valores por defecto
+    daily_goals = DEFAULT_DAILY_GOALS.copy()
+    
+    total_potential_calories = 0.0 # Variable para las calorías totales de las metas
+    met_values = {} # Para almacenar los valores MET de la DB
+    user_weight_kg = float(g.user.get('weight_kg', 70)) if g.user and g.user.get('weight_kg') else 70.0
+
 
     try:
         conn = get_db_connection()
@@ -52,7 +59,6 @@ def settings():
         user_goals_data = cur.fetchone()
 
         if user_goals_data:
-            # Si el usuario ya tiene metas, usarlas
             daily_goals = {
                 'goal_calories_burned': user_goals_data[0],
                 'goal_total_squats': user_goals_data[1],
@@ -68,6 +74,21 @@ def settings():
                 (user_id, daily_goals['goal_calories_burned'], daily_goals['goal_total_squats'], daily_goals['goal_total_lunges'], daily_goals['goal_total_pushups'], daily_goals['goal_total_calf_raises'], daily_goals['goal_total_plank_duration'])
             )
             conn.commit()
+        
+        # --- Obtener todos los valores MET de la base de datos para el cálculo ---
+        cur.execute("SELECT exercise_name, met_value FROM exercise_met_values;")
+        met_values_raw = cur.fetchall()
+        met_values = {name: float(value) for name, value in met_values_raw}
+
+        # --- Calcular calorías totales potenciales de las metas ---
+        total_potential_calories += daily_goals['goal_calories_burned'] # Sumar la meta de calorías explícita
+        total_potential_calories += calculate_calories('Sentadillas', daily_goals['goal_total_squats'], user_weight_kg, met_values)
+        total_potential_calories += calculate_calories('Zancadas', daily_goals['goal_total_lunges'], user_weight_kg, met_values)
+        total_potential_calories += calculate_calories('Flexiones de brazos', daily_goals['goal_total_pushups'], user_weight_kg, met_values)
+        total_potential_calories += calculate_calories('Elevación de talones', daily_goals['goal_total_calf_raises'], user_weight_kg, met_values)
+        total_potential_calories += calculate_calories('Plancha', daily_goals['goal_total_plank_duration'], user_weight_kg, met_values)
+        
+        total_potential_calories = round(total_potential_calories, 2)
 
 
         if request.method == 'POST':
@@ -99,7 +120,7 @@ def settings():
                         update_values.append(hashed_pwd)
                     
                     update_query = f"UPDATE user_profiles SET {', '.join(update_fields)} WHERE id = %s"
-                    update_values.append(user_id) # El user_id siempre es el último para el WHERE
+                    update_values.append(user_id)
 
                     cur.execute(update_query, tuple(update_values))
 
@@ -140,5 +161,5 @@ def settings():
         if cur: cur.close()
         if conn: conn.close()
     
-    # Asegurarse de que user_data y daily_goals se pasen incluso si hay errores
-    return render_template('settings.html', user=user_data, daily_goals=daily_goals)
+    # Asegurarse de que user_data, daily_goals y total_potential_calories se pasen
+    return render_template('settings.html', user=user_data, daily_goals=daily_goals, total_potential_calories=total_potential_calories)
