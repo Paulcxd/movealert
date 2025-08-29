@@ -8,29 +8,60 @@
         <form method="POST" action="{{ url_for('profile.settings') }}" class="space-y-4">
             <div>
                 <label for="username" class="block text-left text-gray-700 text-sm font-medium mb-1">Nombre de Usuario:</label>
-                <input type="text" id="username" name="username" class="form-input w-full" value="{{ g.user.username }}" required>
+                <input type="text" id="username" name="username" class="form-input w-full" value="{{ user.username }}" required>
             </div>
             <div>
                 <label for="gender" class="block text-left text-gray-700 text-sm font-medium mb-1">Género:</label>
                 <select id="gender" name="gender" class="form-input w-full">
                     <option value="">Seleccionar</option>
-                    <option value="Male" {% if g.user.gender == 'Male' %}selected{% endif %}>Masculino</option>
-                    <option value="Female" {% if g.user.gender == 'Female' %}selected{% endif %}>Femenino</option>
-                    <option value="Other" {% if g.user.gender == 'Other' %}selected{% endif %}>Otro</option>
+                    <option value="Male" {% if user.gender == 'Male' %}selected{% endif %}>Masculino</option>
+                    <option value="Female" {% if user.gender == 'Female' %}selected{% endif %}>Femenino</option>
+                    <option value="Other" {% if user.gender == 'Other' %}selected{% endif %}>Otro</option>
                 </select>
             </div>
             <div>
                 <label for="birth_date" class="block text-left text-gray-700 text-sm font-medium mb-1">Fecha de Nacimiento:</label>
-                <input type="date" id="birth_date" name="birth_date" class="form-input w-full" value="{{ g.user.birth_date.isoformat() if g.user.birth_date }}">
+                <input type="date" id="birth_date" name="birth_date" class="form-input w-full" value="{{ user.birth_date.isoformat() if user.birth_date }}">
             </div>
             <div>
                 <label for="height_cm" class="block text-left text-gray-700 text-sm font-medium mb-1">Altura (cm):</label>
-                <input type="number" id="height_cm" name="height_cm" class="form-input w-full" min="1" max="300" value="{{ g.user.height_cm }}">
+                <input type="number" id="height_cm" name="height_cm" class="form-input w-full" min="1" max="300" value="{{ user.height_cm }}">
             </div>
             <div>
                 <label for="weight_kg" class="block text-left text-gray-700 text-sm font-medium mb-1">Peso (kg):</label>
-                <input type="number" id="weight_kg" name="weight_kg" class="form-input w-full" step="0.1" min="1" max="500" value="{{ g.user.weight_kg }}">
+                <input type="number" id="weight_kg" name="weight_kg" class="form-input w-full" step="0.1" min="1" max="500" value="{{ user.weight_kg }}">
             </div>
+            
+            {# --- NUEVA SECCIÓN: Metas Diarias --- #}
+            <div class="mt-6 border-t pt-4">
+                <h3 class="text-xl font-semibold text-gray-800 mb-4">Metas Diarias (Objetivos)</h3>
+                <div>
+                    <label for="goal_calories_burned" class="block text-left text-gray-700 text-sm font-medium mb-1">Calorías Quemadas (Kcal):</label>
+                    <input type="number" id="goal_calories_burned" name="goal_calories_burned" class="form-input w-full" min="0" value="{{ daily_goals.goal_calories_burned }}">
+                </div>
+                <div>
+                    <label for="goal_total_squats" class="block text-left text-gray-700 text-sm font-medium mb-1">Sentadillas:</label>
+                    <input type="number" id="goal_total_squats" name="goal_total_squats" class="form-input w-full" min="0" value="{{ daily_goals.goal_total_squats }}">
+                </div>
+                <div>
+                    <label for="goal_total_lunges" class="block text-left text-gray-700 text-sm font-medium mb-1">Zancadas:</label>
+                    <input type="number" id="goal_total_lunges" name="goal_total_lunges" class="form-input w-full" min="0" value="{{ daily_goals.goal_total_lunges }}">
+                </div>
+                <div>
+                    <label for="goal_total_pushups" class="block text-left text-gray-700 text-sm font-medium mb-1">Flexiones:</label>
+                    <input type="number" id="goal_total_pushups" name="goal_total_pushups" class="form-input w-full" min="0" value="{{ daily_goals.goal_total_pushups }}">
+                </div>
+                <div>
+                    <label for="goal_total_calf_raises" class="block text-left text-gray-700 text-sm font-medium mb-1">Elevación de Talones:</label>
+                    <input type="number" id="goal_total_calf_raises" name="goal_total_calf_raises" class="form-input w-full" min="0" value="{{ daily_goals.goal_total_calf_raises }}">
+                </div>
+                <div>
+                    <label for="goal_total_plank_duration" class="block text-left text-gray-700 text-sm font-medium mb-1">Duración de Plancha (segundos):</label>
+                    <input type="number" id="goal_total_plank_duration" name="goal_total_plank_duration" class="form-input w-full" min="0" value="{{ daily_goals.goal_total_plank_duration }}">
+                </div>
+            </div>
+            {# --- FIN NUEVA SECCIÓN --- #}
+
             <div class="mt-6 border-t pt-4">
                 <h3 class="text-xl font-semibold text-gray-800 mb-4">Cambiar Contraseña (Opcional)</h3>
                 <label for="new_password" class="block text-left text-gray-700 text-sm font-medium mb-1">Nueva Contraseña:</label>

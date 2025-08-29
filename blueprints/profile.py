@@ -1,10 +1,20 @@
 from flask import Blueprint, render_template, redirect, url_for, request, flash, g
 from blueprints.auth import login_required
-from config import get_db_connection, hash_password
+from config import get_db_connection, hash_password, verify_password
 import psycopg2
 from datetime import datetime
 
 profile_bp = Blueprint('profile', __name__, template_folder='../templates/profile')
+
+# Definir metas diarias por defecto si el usuario no tiene ninguna configurada
+DEFAULT_DAILY_GOALS = {
+    'goal_calories_burned': 300, # Kcal
+    'goal_total_squats': 50,
+    'goal_total_lunges': 40,
+    'goal_total_pushups': 30,
+    'goal_total_calf_raises': 60,
+    'goal_total_plank_duration': 120 # segundos (2 minutos)
+}
 
 @profile_bp.route('/settings', methods=('GET', 'POST'))
 @login_required
@@ -12,60 +22,123 @@ def settings():
     user_id = g.user['id']
     conn = None
     cur = None
+    user_data = None
+    daily_goals = DEFAULT_DAILY_GOALS.copy() # Usar una copia de los valores por defecto
+
+    try:
+        conn = get_db_connection()
+        cur = conn.cursor()
+
+        # --- Cargar datos del perfil del usuario ---
+        cur.execute(
+            "SELECT username, gender, birth_date, height_cm, weight_kg FROM user_profiles WHERE id = %s",
+            (user_id,)
+        )
+        user_profile_data = cur.fetchone()
+        if user_profile_data:
+            user_data = {
+                'username': user_profile_data[0],
+                'gender': user_profile_data[1],
+                'birth_date': user_profile_data[2],
+                'height_cm': user_profile_data[3],
+                'weight_kg': user_profile_data[4]
+            }
+        
+        # --- Cargar metas diarias del usuario ---
+        cur.execute(
+            "SELECT goal_calories_burned, goal_total_squats, goal_total_lunges, goal_total_pushups, goal_total_calf_raises, goal_total_plank_duration FROM user_goals WHERE user_id = %s",
+            (user_id,)
+        )
+        user_goals_data = cur.fetchone()
+
+        if user_goals_data:
+            # Si el usuario ya tiene metas, usarlas
+            daily_goals = {
+                'goal_calories_burned': user_goals_data[0],
+                'goal_total_squats': user_goals_data[1],
+                'goal_total_lunges': user_goals_data[2],
+                'goal_total_pushups': user_goals_data[3],
+                'goal_total_calf_raises': user_goals_data[4],
+                'goal_total_plank_duration': user_goals_data[5]
+            }
+        else:
+            # Si el usuario no tiene metas, insertarlas con los valores por defecto
+            cur.execute(
+                "INSERT INTO user_goals (user_id, goal_calories_burned, goal_total_squats, goal_total_lunges, goal_total_pushups, goal_total_calf_raises, goal_total_plank_duration) VALUES (%s, %s, %s, %s, %s, %s, %s)",
+                (user_id, daily_goals['goal_calories_burned'], daily_goals['goal_total_squats'], daily_goals['goal_total_lunges'], daily_goals['goal_total_pushups'], daily_goals['goal_total_calf_raises'], daily_goals['goal_total_plank_duration'])
+            )
+            conn.commit()
+
+
+        if request.method == 'POST':
+            # --- Actualizar datos del perfil ---
+            username = request.form['username']
+            gender = request.form.get('gender')
+            birth_date_str = request.form.get('birth_date')
+            height_cm_str = request.form.get('height_cm')
+            weight_kg_str = request.form.get('weight_kg')
+            new_password = request.form.get('new_password')
+
+            error = None
+
+            if not username:
+                error = 'El nombre de usuario es requerido.'
+
+            if error is None:
+                try:
+                    birth_date = datetime.strptime(birth_date_str, '%Y-%m-%d').date() if birth_date_str else None
+                    height_cm = int(height_cm_str) if height_cm_str else None
+                    weight_kg = float(weight_kg_str) if weight_kg_str else None
+
+                    update_fields = ['username = %s', 'gender = %s', 'birth_date = %s', 'height_cm = %s', 'weight_kg = %s']
+                    update_values = [username, gender, birth_date, height_cm, weight_kg]
+
+                    if new_password:
+                        hashed_pwd = hash_password(new_password)
+                        update_fields.append('password_hash = %s')
+                        update_values.append(hashed_pwd)
+                    
+                    update_query = f"UPDATE user_profiles SET {', '.join(update_fields)} WHERE id = %s"
+                    update_values.append(user_id) # El user_id siempre es el último para el WHERE
+
+                    cur.execute(update_query, tuple(update_values))
+
+                    # --- Actualizar metas diarias ---
+                    daily_goals['goal_calories_burned'] = int(request.form.get('goal_calories_burned', DEFAULT_DAILY_GOALS['goal_calories_burned']))
+                    daily_goals['goal_total_squats'] = int(request.form.get('goal_total_squats', DEFAULT_DAILY_GOALS['goal_total_squats']))
+                    daily_goals['goal_total_lunges'] = int(request.form.get('goal_total_lunges', DEFAULT_DAILY_GOALS['goal_total_lunges']))
+                    daily_goals['goal_total_pushups'] = int(request.form.get('goal_total_pushups', DEFAULT_DAILY_GOALS['goal_total_pushups']))
+                    daily_goals['goal_total_calf_raises'] = int(request.form.get('goal_total_calf_raises', DEFAULT_DAILY_GOALS['goal_total_calf_raises']))
+                    daily_goals['goal_total_plank_duration'] = int(request.form.get('goal_total_plank_duration', DEFAULT_DAILY_GOALS['goal_total_plank_duration']))
+
+                    cur.execute(
+                        "UPDATE user_goals SET goal_calories_burned = %s, goal_total_squats = %s, goal_total_lunges = %s, goal_total_pushups = %s, goal_total_calf_raises = %s, goal_total_plank_duration = %s WHERE user_id = %s",
+                        (daily_goals['goal_calories_burned'], daily_goals['goal_total_squats'], daily_goals['goal_total_lunges'], daily_goals['goal_total_pushups'], daily_goals['goal_total_calf_raises'], daily_goals['goal_total_plank_duration'], user_id)
+                    )
+
+                    conn.commit()
+                    flash('Perfil y metas actualizados con éxito.', 'success')
+                    return redirect(url_for('profile.settings'))
+
+                except psycopg2.IntegrityError:
+                    error = f"El nombre de usuario '{username}' ya está en uso."
+                except ValueError:
+                    error = "Algunos datos numéricos o de fecha son inválidos."
+                except Exception as e:
+                    error = f"Error al actualizar el perfil: {e}"
+            
+            if error:
+                flash(error, 'error')
+            
+    except psycopg2.Error as e:
+        flash(f'Error de base de datos al cargar el perfil: {e}', 'error')
+        print(f"Database error in profile settings: {e}")
+    except Exception as e:
+        flash(f'Ocurrió un error inesperado: {e}', 'error')
+        print(f"General error in profile settings: {e}")
+    finally:
+        if cur: cur.close()
+        if conn: conn.close()
     
-    if request.method == 'POST':
-        username = request.form['username']
-        gender = request.form['gender']
-        birth_date_str = request.form['birth_date']
-        height_cm_str = request.form['height_cm']
-        weight_kg_str = request.form['weight_kg']
-        new_password = request.form.get('new_password') # Campo opcional
-
-        error = None
-        
-        if not username:
-            error = 'El nombre de usuario es requerido.'
-
-        if error is None:
-            try:
-                conn = get_db_connection()
-                cur = conn.cursor()
-
-                # Convertir datos numéricos y de fecha
-                birth_date = datetime.strptime(birth_date_str, '%Y-%m-%d').date() if birth_date_str else None
-                height_cm = int(height_cm_str) if height_cm_str else None
-                weight_kg = float(weight_kg_str) if weight_kg_str else None
-
-                update_query = """
-                    UPDATE user_profiles
-                    SET username = %s, gender = %s, birth_date = %s, height_cm = %s, weight_kg = %s
-                """
-                params = [username, gender, birth_date, height_cm, weight_kg]
-
-                if new_password:
-                    hashed_pwd = hash_password(new_password)
-                    update_query += ", password_hash = %s"
-                    params.append(hashed_pwd)
-
-                update_query += " WHERE id = %s"
-                params.append(user_id)
-
-                cur.execute(update_query, tuple(params))
-                conn.commit()
-                flash('Perfil actualizado con éxito.', 'success')
-                # Recargar el usuario en g.user si se ha cambiado el username u otros datos críticos
-                # Esto se manejará en el @app.before_request del app.py
-                return redirect(url_for('profile.settings'))
-
-            except psycopg2.IntegrityError:
-                error = f"El usuario '{username}' ya está registrado con otro perfil."
-            except ValueError:
-                error = "Algunos datos numéricos o de fecha son inválidos."
-            except Exception as e:
-                error = f"Error al actualizar el perfil: {e}"
-        
-        if error:
-            flash(error, 'error')
-
-    # Para GET request, los datos del usuario ya están en g.user
-    return render_template('settings.html')
+    # Asegurarse de que user_data y daily_goals se pasen incluso si hay errores
+    return render_template('settings.html', user=user_data, daily_goals=daily_goals)
