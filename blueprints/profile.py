@@ -27,8 +27,15 @@ def settings():
     user_data = None
     daily_goals = DEFAULT_DAILY_GOALS.copy()
     
-    # total_potential_calories ahora solo sumará las calorías de las metas de EJERCICIOS
-    total_potential_calories_from_exercises = 0.0 # Renombrado para mayor claridad
+    total_potential_calories_from_exercises = 0.0
+    
+    # Nuevas variables para calorías individuales por meta de ejercicio
+    calories_squats_goal = 0.0
+    calories_lunges_goal = 0.0
+    calories_pushups_goal = 0.0
+    calories_calf_raises_goal = 0.0
+    calories_plank_goal = 0.0
+
     met_values = {}
     user_weight_kg = float(g.user.get('weight_kg', 70)) if g.user and g.user.get('weight_kg') else 70.0
 
@@ -51,6 +58,9 @@ def settings():
                 'height_cm': user_profile_data[3],
                 'weight_kg': user_profile_data[4]
             }
+            # Actualizar user_weight_kg si se carga del perfil
+            if user_data['weight_kg'] is not None:
+                user_weight_kg = float(user_data['weight_kg'])
         
         # --- Cargar metas diarias del usuario ---
         cur.execute(
@@ -81,19 +91,24 @@ def settings():
         met_values_raw = cur.fetchall()
         met_values = {name: float(value) for name, value in met_values_raw}
 
-        # --- Calcular calorías totales potenciales de las metas de EJERCICIOS (sin incluir goal_calories_burned) ---
-        # total_potential_calories_from_exercises += daily_goals['goal_calories_burned'] # <-- ELIMINADO
-        total_potential_calories_from_exercises += calculate_calories('Sentadillas', daily_goals['goal_total_squats'], user_weight_kg, met_values)
-        total_potential_calories_from_exercises += calculate_calories('Zancadas', daily_goals['goal_total_lunges'], user_weight_kg, met_values)
-        total_potential_calories_from_exercises += calculate_calories('Flexiones de brazos', daily_goals['goal_total_pushups'], user_weight_kg, met_values)
-        total_potential_calories_from_exercises += calculate_calories('Elevación de talones', daily_goals['goal_total_calf_raises'], user_weight_kg, met_values)
-        total_potential_calories_from_exercises += calculate_calories('Plancha', daily_goals['goal_total_plank_duration'], user_weight_kg, met_values)
+        # --- Calcular calorías totales y individuales potenciales de las metas de EJERCICIOS ---
+        calories_squats_goal = calculate_calories('Sentadillas', daily_goals['goal_total_squats'], user_weight_kg, met_values)
+        calories_lunges_goal = calculate_calories('Zancadas', daily_goals['goal_total_lunges'], user_weight_kg, met_values)
+        calories_pushups_goal = calculate_calories('Flexiones de brazos', daily_goals['goal_total_pushups'], user_weight_kg, met_values)
+        calories_calf_raises_goal = calculate_calories('Elevación de talones', daily_goals['goal_total_calf_raises'], user_weight_kg, met_values)
+        calories_plank_goal = calculate_calories('Plancha', daily_goals['goal_total_plank_duration'], user_weight_kg, met_values)
         
-        total_potential_calories_from_exercises = round(total_potential_calories_from_exercises, 2)
+        total_potential_calories_from_exercises = round(
+            calories_squats_goal + 
+            calories_lunges_goal + 
+            calories_pushups_goal + 
+            calories_calf_raises_goal + 
+            calories_plank_goal, 2
+        )
 
 
         if request.method == 'POST':
-            # ... (código para actualizar perfil y metas sin cambios sustanciales aquí) ...
+            # ... (código para actualizar perfil y metas, asegúrate de que user_weight_kg se actualice aquí también si cambia el peso) ...
             username = request.form['username']
             gender = request.form.get('gender')
             birth_date_str = request.form.get('birth_date')
@@ -111,6 +126,11 @@ def settings():
                     birth_date = datetime.strptime(birth_date_str, '%Y-%m-%d').date() if birth_date_str else None
                     height_cm = int(height_cm_str) if height_cm_str else None
                     weight_kg = float(weight_kg_str) if weight_kg_str else None
+                    
+                    # Si el peso cambia, actualizamos user_weight_kg para los cálculos posteriores
+                    if weight_kg is not None:
+                        user_weight_kg = weight_kg
+
 
                     update_fields = ['username = %s', 'gender = %s', 'birth_date = %s', 'height_cm = %s', 'weight_kg = %s']
                     update_values = [username, gender, birth_date, height_cm, weight_kg]
@@ -162,8 +182,13 @@ def settings():
         if cur: cur.close()
         if conn: conn.close()
     
-    # Asegurarse de que user_data, daily_goals y total_potential_calories_from_exercises se pasen
+    # Asegurarse de que todas las variables se pasen a la plantilla
     return render_template('settings.html', 
                            user=user_data, 
                            daily_goals=daily_goals, 
-                           total_potential_calories_from_exercises=total_potential_calories_from_exercises)
+                           total_potential_calories_from_exercises=total_potential_calories_from_exercises,
+                           calories_squats_goal=calories_squats_goal,
+                           calories_lunges_goal=calories_lunges_goal,
+                           calories_pushups_goal=calories_pushups_goal,
+                           calories_calf_raises_goal=calories_calf_raises_goal,
+                           calories_plank_goal=calories_plank_goal)

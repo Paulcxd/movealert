@@ -36,7 +36,7 @@
             <div class="mt-6 border-t pt-4">
                 <h3 class="text-xl font-semibold text-gray-800 mb-4">Metas Diarias (Objetivos)</h3>
                 
-                {# NUEVO: Mostrar el total de calorías potenciales de las metas de EJERCICIOS #}
+                {# Mostrar el total de calorías potenciales de las metas de EJERCICIOS #}
                 <div class="mb-4 p-3 bg-blue-50 rounded-lg text-left">
                     <p class="text-lg font-semibold text-blue-800">Calorías Estimadas por Metas de Ejercicio:</p>
                     <p class="text-2xl font-bold text-blue-700">{{ total_potential_calories_from_exercises }} <span class="text-base">Kcal</span></p>
@@ -44,28 +44,33 @@
                 </div>
 
                 <div>
-                    <label for="goal_calories_burned" class="block text-left text-gray-700 text-sm font-medium mb-1">Meta de Calorías Quemadas (Kcal - Objetivo General):</label> {# Etiqueta ajustada #}
+                    <label for="goal_calories_burned" class="block text-left text-gray-700 text-sm font-medium mb-1">Meta de Calorías Quemadas (Kcal - Objetivo General):</label>
                     <input type="number" id="goal_calories_burned" name="goal_calories_burned" class="form-input w-full" min="0" value="{{ daily_goals.goal_calories_burned }}">
                 </div>
                 <div>
                     <label for="goal_total_squats" class="block text-left text-gray-700 text-sm font-medium mb-1">Meta de Sentadillas:</label>
                     <input type="number" id="goal_total_squats" name="goal_total_squats" class="form-input w-full" min="0" value="{{ daily_goals.goal_total_squats }}">
+                    <p class="text-xs text-gray-500 mt-1">~{{ calories_squats_goal }} Kcal</p> {# NUEVO #}
                 </div>
                 <div>
                     <label for="goal_total_lunges" class="block text-left text-gray-700 text-sm font-medium mb-1">Meta de Zancadas:</label>
                     <input type="number" id="goal_total_lunges" name="goal_total_lunges" class="form-input w-full" min="0" value="{{ daily_goals.goal_total_lunges }}">
+                    <p class="text-xs text-gray-500 mt-1">~{{ calories_lunges_goal }} Kcal</p> {# NUEVO #}
                 </div>
                 <div>
                     <label for="goal_total_pushups" class="block text-left text-gray-700 text-sm font-medium mb-1">Meta de Flexiones:</label>
                     <input type="number" id="goal_total_pushups" name="goal_total_pushups" class="form-input w-full" min="0" value="{{ daily_goals.goal_total_pushups }}">
+                    <p class="text-xs text-gray-500 mt-1">~{{ calories_pushups_goal }} Kcal</p> {# NUEVO #}
                 </div>
                 <div>
                     <label for="goal_total_calf_raises" class="block text-left text-gray-700 text-sm font-medium mb-1">Meta de Elevación de Talones:</label>
                     <input type="number" id="goal_total_calf_raises" name="goal_total_calf_raises" class="form-input w-full" min="0" value="{{ daily_goals.goal_total_calf_raises }}">
+                    <p class="text-xs text-gray-500 mt-1">~{{ calories_calf_raises_goal }} Kcal</p> {# NUEVO #}
                 </div>
                 <div>
                     <label for="goal_total_plank_duration" class="block text-left text-gray-700 text-sm font-medium mb-1">Meta de Duración de Plancha (segundos):</label>
                     <input type="number" id="goal_total_plank_duration" name="goal_total_plank_duration" class="form-input w-full" min="0" value="{{ daily_goals.goal_total_plank_duration }}">
+                    <p class="text-xs text-gray-500 mt-1">~{{ calories_plank_goal }} Kcal</p> {# NUEVO #}
                 </div>
             </div>
             {# --- FIN SECCIÓN --- #}
