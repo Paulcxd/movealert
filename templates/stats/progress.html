@@ -1,0 +1,74 @@
+{% extends 'base.html' %}
+
+{% block title %}Estadísticas y Progreso{% endblock %}
+
+{% block content %}
+    <div class="bg-white p-8 rounded-lg shadow-xl">
+        <h2 class="text-3xl font-bold text-gray-800 mb-6">Estadísticas y Progreso</h2>
+
+        <p class="text-gray-600 mb-8">¡Visualiza tu avance de manera motivadora!</p>
+        
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-10">
+            <div class="bg-indigo-50 p-6 rounded-lg shadow-md text-center">
+                <h3 class="text-xl font-semibold text-indigo-700 mb-2">Total Calorías Quemadas</h3>
+                <p class="text-5xl font-bold text-indigo-800">{{ lifetime_totals.total_calories }} <span class="text-lg">Kcal</span></p>
+            </div>
+            <div class="bg-gray-50 p-6 rounded-lg shadow-md text-center">
+                <h3 class="text-xl font-semibold text-gray-700 mb-2">Total Sentadillas</h3>
+                <p class="text-5xl font-bold text-gray-800">{{ lifetime_totals.total_squats }}</p>
+            </div>
+            <div class="bg-gray-50 p-6 rounded-lg shadow-md text-center">
+                <h3 class="text-xl font-semibold text-gray-700 mb-2">Total Plancha</h3>
+                <p class="text-5xl font-bold text-gray-800">{{ lifetime_totals.total_plank_duration }} <span class="text-lg">s</span></p>
+            </div>
+            <div class="bg-gray-50 p-6 rounded-lg shadow-md text-center">
+                <h3 class="text-xl font-semibold text-gray-700 mb-2">Total Zancadas</h3>
+                <p class="text-5xl font-bold text-gray-800">{{ lifetime_totals.total_lunges }}</p>
+            </div>
+            <div class="bg-gray-50 p-6 rounded-lg shadow-md text-center">
+                <h3 class="text-xl font-semibold text-gray-700 mb-2">Total Flexiones</h3>
+                <p class="text-5xl font-bold text-gray-800">{{ lifetime_totals.total_pushups }}</p>
+            </div>
+            <div class="bg-gray-50 p-6 rounded-lg shadow-md text-center">
+                <h3 class="text-xl font-semibold text-gray-700 mb-2">Total Elev. Talones</h3>
+                <p class="text-5xl font-bold text-gray-800">{{ lifetime_totals.total_calf_raises }}</p>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-10">
+            <div class="bg-blue-50 p-6 rounded-lg shadow-md">
+                <h3 class="text-xl font-semibold text-blue-700 mb-4">Calorías Quemadas por Semana</h3>
+                {% if weekly_summary_calories %}
+                    <ul class="list-disc list-inside text-left">
+                        {% for week_start, calories in weekly_summary_calories.items() %}
+                            <li class="mb-1 text-gray-700">{{ week_start }}: {{ calories }} Kcal</li>
+                        {% endfor %}
+                    </ul>
+                {% else %}
+                    <p class="text-gray-600">No hay datos de calorías por semana aún.</p>
+                {% endif %}
+            </div>
+            <div class="bg-green-50 p-6 rounded-lg shadow-md">
+                <h3 class="text-xl font-semibold text-green-700 mb-4">Calorías Quemadas por Mes</h3>
+                {% if monthly_summary_calories %}
+                    <ul class="list-disc list-inside text-left">
+                        {% for month, calories in monthly_summary_calories.items() %}
+                            <li class="mb-1 text-gray-700">{{ month }}: {{ calories }} Kcal</li>
+                        {% endfor %}
+                    </ul>
+                {% else %}
+                    <p class="text-gray-600">No hay datos de calorías por mes aún.</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="text-center mt-10">
+            <p class="text-gray-700">¡Sigue registrando tus ejercicios para ver más estadísticas aquí!</p>
+            <a href="{{ url_for('exercises.register_exercise') }}" class="inline-block mt-4 px-6 py-3 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700">Registrar un Nuevo Ejercicio</a>
+        </div>
+    </div>
+
+    {# --- NUEVO: Script para la lógica de estadísticas específicas --- #}
+    <script src="{{ url_for('static', filename='js/stats.js') }}"></script>
+    {# --- FIN NUEVO --- #}
+{% endblock %}
