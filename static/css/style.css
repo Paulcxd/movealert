@@ -1,0 +1,70 @@
+/* Custom CSS for MoveAlert App */
+
+/* ... (mantén el CSS existente) ... */
+
+/* Nuevos estilos para secciones de ejercicio */
+.exercise-section {
+    background-color: #f9fafb; /* Fondo ligeramente diferente para secciones */
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    padding: 25px;
+    margin-bottom: 25px;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+}
+
+.exercise-section h2 {
+    color: #1f2937; /* Color más oscuro para títulos de sección */
+    margin-bottom: 20px;
+    font-size: 1.8rem;
+    font-weight: 700;
+}
+
+.exercise-section h3 {
+    color: #374151; /* Color para subtítulos de historial */
+    margin-top: 25px;
+    margin-bottom: 15px;
+    font-size: 1.3rem;
+    font-weight: 600;
+}
+
+/* Ajustes generales para el contenedor principal para acomodar más contenido */
+.container {
+    max-width: 900px; /* Aumenta el ancho máximo del contenedor principal */
+    width: 95%; /* Asegura que sea responsivo */
+    padding: 40px;
+}
+
+/* Ajustes para formularios dentro de secciones */
+.exercise-section form {
+    margin-bottom: 20px;
+}
+
+.exercise-section .form-input {
+    max-width: 250px; /* Limita el ancho del input dentro de cada sección */
+    margin-left: auto;
+    margin-right: auto;
+}
+
+.exercise-section .submit-button {
+    max-width: 250px; /* Limita el ancho del botón dentro de cada sección */
+    margin-left: auto;
+    margin-right: auto;
+}
+
+/* Media queries para responsividad en secciones */
+@media (max-width: 768px) {
+    .container {
+        padding: 20px;
+        max-width: 100%;
+        width: 100%;
+    }
+    .exercise-section {
+        padding: 15px;
+    }
+    .exercise-section h2 {
+        font-size: 1.5rem;
+    }
+    .exercise-section h3 {
+        font-size: 1.1rem;
+    }
+}
