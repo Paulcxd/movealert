@@ -1,0 +1,42 @@
+{% extends 'base.html' %}
+
+{% block title %}Perfil y Configuración{% endblock %}
+
+{% block content %}
+    <div class="bg-white p-8 rounded-lg shadow-xl text-center max-w-md mx-auto my-10">
+        <h2 class="text-2xl font-bold text-gray-800 mb-6">Mi Perfil y Configuración</h2>
+        <form method="POST" action="{{ url_for('profile.settings') }}" class="space-y-4">
+            <div>
+                <label for="username" class="block text-left text-gray-700 text-sm font-medium mb-1">Nombre de Usuario:</label>
+                <input type="text" id="username" name="username" class="form-input w-full" value="{{ g.user.username }}" required>
+            </div>
+            <div>
+                <label for="gender" class="block text-left text-gray-700 text-sm font-medium mb-1">Género:</label>
+                <select id="gender" name="gender" class="form-input w-full">
+                    <option value="">Seleccionar</option>
+                    <option value="Male" {% if g.user.gender == 'Male' %}selected{% endif %}>Masculino</option>
+                    <option value="Female" {% if g.user.gender == 'Female' %}selected{% endif %}>Femenino</option>
+                    <option value="Other" {% if g.user.gender == 'Other' %}selected{% endif %}>Otro</option>
+                </select>
+            </div>
+            <div>
+                <label for="birth_date" class="block text-left text-gray-700 text-sm font-medium mb-1">Fecha de Nacimiento:</label>
+                <input type="date" id="birth_date" name="birth_date" class="form-input w-full" value="{{ g.user.birth_date.isoformat() if g.user.birth_date }}">
+            </div>
+            <div>
+                <label for="height_cm" class="block text-left text-gray-700 text-sm font-medium mb-1">Altura (cm):</label>
+                <input type="number" id="height_cm" name="height_cm" class="form-input w-full" min="1" max="300" value="{{ g.user.height_cm }}">
+            </div>
+            <div>
+                <label for="weight_kg" class="block text-left text-gray-700 text-sm font-medium mb-1">Peso (kg):</label>
+                <input type="number" id="weight_kg" name="weight_kg" class="form-input w-full" step="0.1" min="1" max="500" value="{{ g.user.weight_kg }}">
+            </div>
+            <div class="mt-6 border-t pt-4">
+                <h3 class="text-xl font-semibold text-gray-800 mb-4">Cambiar Contraseña (Opcional)</h3>
+                <label for="new_password" class="block text-left text-gray-700 text-sm font-medium mb-1">Nueva Contraseña:</label>
+                <input type="password" id="new_password" name="new_password" class="form-input w-full" placeholder="Deja en blanco para no cambiar">
+            </div>
+            <button type="submit" class="submit-button w-full mt-6">Guardar Cambios</button>
+        </form>
+    </div>
+{% endblock %}
