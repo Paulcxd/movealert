@@ -14,53 +14,53 @@
     {# --- NUEVO: Sección de Metas Diarias --- #}
     <h3 class="text-2xl font-semibold text-gray-800 mb-4 mt-8">Tus Metas Diarias 🎯</h3>
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 mb-10">
-        <div class="p-6 rounded-lg shadow-md {% if daily_stats.calories_burned_today >= daily_goals.calories_burned %}bg-green-100{% else %}bg-red-100{% endif %}">
+        <div class="p-6 rounded-lg shadow-md {% if daily_stats.calories_burned_today >= daily_goals.goal_calories_burned %}bg-green-100{% else %}bg-red-100{% endif %}">
             <h4 class="text-xl font-semibold text-gray-800 mb-2">Calorías Quemadas</h4>
-            <p class="text-3xl font-bold {% if daily_stats.calories_burned_today >= daily_goals.calories_burned %}text-green-700{% else %}text-red-700{% endif %}">
-                {{ daily_stats.calories_burned_today }} / {{ daily_goals.calories_burned }} Kcal
+            <p class="text-3xl font-bold {% if daily_stats.calories_burned_today >= daily_goals.goal_calories_burned %}text-green-700{% else %}text-red-700{% endif %}">
+                {{ daily_stats.calories_burned_today }} / {{ daily_goals.goal_calories_burned }} Kcal
             </p>
-            {% if daily_stats.calories_burned_today >= daily_goals.calories_burned %}
+            {% if daily_stats.calories_burned_today >= daily_goals.goal_calories_burned %}
                 <p class="text-sm text-green-600 mt-2">¡Meta alcanzada! 🎉</p>
             {% else %}
-                <p class="text-sm text-red-600 mt-2">Te faltan {{ (daily_goals.calories_burned - daily_stats.calories_burned_today) | round(2) }} Kcal</p>
+                <p class="text-sm text-red-600 mt-2">Te faltan {{ (daily_goals.goal_calories_burned - daily_stats.calories_burned_today) | round(2) }} Kcal</p>
             {% endif %}
         </div>
-        <div class="p-6 rounded-lg shadow-md {% if daily_stats.total_squats >= daily_goals.total_squats %}bg-green-100{% else %}bg-red-100{% endif %}">
+        <div class="p-6 rounded-lg shadow-md {% if daily_stats.total_squats >= daily_goals.goal_total_squats %}bg-green-100{% else %}bg-red-100{% endif %}">
             <h4 class="text-xl font-semibold text-gray-800 mb-2">Sentadillas</h4>
-            <p class="text-3xl font-bold {% if daily_stats.total_squats >= daily_goals.total_squats %}text-green-700{% else %}text-red-700{% endif %}">
-                {{ daily_stats.total_squats }} / {{ daily_goals.total_squats }}
+            <p class="text-3xl font-bold {% if daily_stats.total_squats >= daily_goals.goal_total_squats %}text-green-700{% else %}text-red-700{% endif %}">
+                {{ daily_stats.total_squats }} / {{ daily_goals.goal_total_squats }}
             </p>
-            {% if daily_stats.total_squats >= daily_goals.total_squats %}
+            {% if daily_stats.total_squats >= daily_goals.goal_total_squats %}
                 <p class="text-sm text-green-600 mt-2">¡Meta alcanzada! 🎉</p>
             {% else %}
-                <p class="text-sm text-red-600 mt-2">Te faltan {{ daily_goals.total_squats - daily_stats.total_squats }}</p>
+                <p class="text-sm text-red-600 mt-2">Te faltan {{ daily_goals.goal_total_squats - daily_stats.total_squats }}</p>
             {% endif %}
         </div>
-        <div class="p-6 rounded-lg shadow-md {% if daily_stats.total_lunges >= daily_goals.total_lunges %}bg-green-100{% else %}bg-red-100{% endif %}">
+        <div class="p-6 rounded-lg shadow-md {% if daily_stats.total_lunges >= daily_goals.goal_total_lunges %}bg-green-100{% else %}bg-red-100{% endif %}">
             <h4 class="text-xl font-semibold text-gray-800 mb-2">Zancadas</h4>
-            <p class="text-3xl font-bold {% if daily_stats.total_lunges >= daily_goals.total_lunges %}text-green-700{% else %}text-red-700{% endif %}">
-                {{ daily_stats.total_lunges }} / {{ daily_goals.total_lunges }}
+            <p class="text-3xl font-bold {% if daily_stats.total_lunges >= daily_goals.goal_total_lunges %}text-green-700{% else %}text-red-700{% endif %}">
+                {{ daily_stats.total_lunges }} / {{ daily_goals.goal_total_lunges }}
             </p>
-            {% if daily_stats.total_lunges >= daily_goals.total_lunges %}
+            {% if daily_stats.total_lunges >= daily_goals.goal_total_lunges %}
                 <p class="text-sm text-green-600 mt-2">¡Meta alcanzada! 🎉</p>
             {% else %}
-                <p class="text-sm text-red-600 mt-2">Te faltan {{ daily_goals.total_lunges - daily_stats.total_lunges }}</p>
+                <p class="text-sm text-red-600 mt-2">Te faltan {{ daily_goals.goal_total_lunges - daily_stats.total_lunges }}</p>
             {% endif %}
         </div>
-        <div class="p-6 rounded-lg shadow-md {% if daily_stats.total_pushups >= daily_goals.total_pushups %}bg-green-100{% else %}bg-red-100{% endif %}">
+        <div class="p-6 rounded-lg shadow-md {% if daily_stats.total_pushups >= daily_goals.goal_total_pushups %}bg-green-100{% else %}bg-red-100{% endif %}">
             <h4 class="text-xl font-semibold text-gray-800 mb-2">Flexiones</h4>
-            <p class="text-3xl font-bold {% if daily_stats.total_pushups >= daily_goals.total_pushups %}text-green-700{% else %}text-red-700{% endif %}">
-                {{ daily_stats.total_pushups }} / {{ daily_goals.total_pushups }}
+            <p class="text-3xl font-bold {% if daily_stats.total_pushups >= daily_goals.goal_total_pushups %}text-green-700{% else %}text-red-700{% endif %}">
+                {{ daily_stats.total_pushups }} / {{ daily_goals.goal_total_pushups }}
             </p>
-            {% if daily_stats.total_pushups >= daily_goals.total_pushups %}
+            {% if daily_stats.total_pushups >= daily_goals.goal_total_pushups %}
                 <p class="text-sm text-green-600 mt-2">¡Meta alcanzada! 🎉</p>
             {% else %}
-                <p class="text-sm text-red-600 mt-2">Te faltan {{ daily_goals.total_pushups - daily_stats.total_pushups }}</p>
+                <p class="text-sm text-red-600 mt-2">Te faltan {{ daily_goals.goal_total_pushups - daily_stats.total_pushups }}</p>
             {% endif %}
         </div>
-        <div class="p-6 rounded-lg shadow-md {% if daily_stats.total_calf_raises >= daily_goals.total_calf_raises %}bg-green-100{% else %}bg-red-100{% endif %}">
+        <div class="p-6 rounded-lg shadow-md {% if daily_stats.total_calf_raises >= daily_goals.goal_total_calf_raises %}bg-green-100{% else %}bg-red-100{% endif %}">
             <h4 class="text-xl font-semibold text-gray-800 mb-2">Elevación de Talones</h4>
-            <p class="text-3xl font-bold {% if daily_stats.total_calf_raises >= daily_goals.total_calf_raises %}text-green-700{% else %}text-red-700{% endif %}">
+            <p class="text-3xl font-bold {% if daily_stats.total_calf_raises >= daily_goals.goal_total_calf_raises %}text-green-700{% else %}text-red-700{% endif %}">
                 {{ daily_stats.total_calf_raises }} / {{ daily_goals.goal_total_calf_raises }}
             </p>
             {% if daily_stats.total_calf_raises >= daily_goals.goal_total_calf_raises %}
@@ -69,15 +69,15 @@
                 <p class="text-sm text-red-600 mt-2">Te faltan {{ daily_goals.goal_total_calf_raises - daily_stats.total_calf_raises }}</p>
             {% endif %}
         </div>
-        <div class="p-6 rounded-lg shadow-md {% if daily_stats.total_plank_duration >= daily_goals.total_plank_duration %}bg-green-100{% else %}bg-red-100{% endif %}">
+        <div class="p-6 rounded-lg shadow-md {% if daily_stats.total_plank_duration >= daily_goals.goal_total_plank_duration %}bg-green-100{% else %}bg-red-100{% endif %}">
             <h4 class="text-xl font-semibold text-gray-800 mb-2">Plancha</h4>
-            <p class="text-3xl font-bold {% if daily_stats.total_plank_duration >= daily_goals.total_plank_duration %}text-green-700{% else %}text-red-700{% endif %}">
-                {{ daily_stats.total_plank_duration }} / {{ daily_goals.total_plank_duration }} s
+            <p class="text-3xl font-bold {% if daily_stats.total_plank_duration >= daily_goals.goal_total_plank_duration %}text-green-700{% else %}text-red-700{% endif %}">
+                {{ daily_stats.total_plank_duration }} / {{ daily_goals.goal_total_plank_duration }} s
             </p>
-            {% if daily_stats.total_plank_duration >= daily_goals.total_plank_duration %}
+            {% if daily_stats.total_plank_duration >= daily_goals.goal_total_plank_duration %}
                 <p class="text-sm text-green-600 mt-2">¡Meta alcanzada! 🎉</p>
             {% else %}
-                <p class="text-sm text-red-600 mt-2">Te faltan {{ daily_goals.total_plank_duration - daily_stats.total_plank_duration }} s</p>
+                <p class="text-sm text-red-600 mt-2">Te faltan {{ daily_goals.goal_total_plank_duration - daily_stats.total_plank_duration }} s</p>
             {% endif %}
         </div>
     </div>

@@ -6,8 +6,6 @@ from datetime import datetime, timedelta, timezone
 
 dashboard_bp = Blueprint('dashboard', __name__, template_folder='../templates/dashboard')
 
-# Ya no necesitamos DAILY_GOALS aquí, las cargaremos de la base de datos
-
 @dashboard_bp.route('/')
 @login_required
 def index():
@@ -21,7 +19,16 @@ def index():
         'calories_burned_today': 0.0
     }
     
-    daily_goals = {} # Inicializar vacío, se llenará con valores de la DB o por defecto
+    # Metas por defecto (si no se encuentran en la DB)
+    DEFAULT_DASHBOARD_GOALS = {
+        'goal_calories_burned': 300,
+        'goal_total_squats': 50,
+        'goal_total_lunges': 40,
+        'goal_total_pushups': 30,
+        'goal_total_calf_raises': 60,
+        'goal_total_plank_duration': 120
+    }
+    daily_goals = DEFAULT_DASHBOARD_GOALS.copy() # Inicializar con valores por defecto
 
     try:
         conn = get_db_connection()
@@ -58,30 +65,17 @@ def index():
         )
         user_goals_data = cur.fetchone()
 
-        # Si no hay metas en DB, usar los valores por defecto definidos en profile.py
-        # Nota: Idealmente, el profile.py ya insertaría estos por defecto al registrarse
         if user_goals_data:
+            # Si el usuario tiene metas, usarlas con las claves correctas
             daily_goals = {
-                'calories_burned': user_goals_data[0],
-                'total_squats': user_goals_data[1],
-                'total_lunges': user_goals_data[2],
-                'total_pushups': user_goals_data[3],
-                'total_calf_raises': user_goals_data[4],
-                'total_plank_duration': user_goals_data[5]
+                'goal_calories_burned': user_goals_data[0],
+                'goal_total_squats': user_goals_data[1],
+                'goal_total_lunges': user_goals_data[2],
+                'goal_total_pushups': user_goals_data[3],
+                'goal_total_calf_raises': user_goals_data[4],
+                'goal_total_plank_duration': user_goals_data[5]
             }
-        else:
-            # Si por alguna razón no hay metas (ej. usuario antiguo o error),
-            # usaremos los mismos valores por defecto que en profile.py
-            # para evitar que el dashboard falle.
-            daily_goals = {
-                'calories_burned': 300,
-                'total_squats': 50,
-                'total_lunges': 40,
-                'total_pushups': 30,
-                'total_calf_raises': 60,
-                'total_plank_duration': 120
-            }
-
+        # Si no hay user_goals_data, se usará el daily_goals inicializado con DEFAULT_DASHBOARD_GOALS.
 
         # --- Calcular estadísticas del día ---
         today = datetime.now(timezone.utc).date()
