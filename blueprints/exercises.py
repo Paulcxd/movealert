@@ -12,7 +12,7 @@ exercises_bp = Blueprint('exercises', __name__, template_folder='../templates/ex
 # o un "factor de equivalencia de tiempo" para el MET.
 def calculate_calories(exercise_name, count_or_duration, user_weight_kg, met_values):
     # Convertir met_value a float inmediatamente para evitar errores de tipo
-    met_value = float(met_values.get(exercise_name, 0)) # <-- CORRECCIÓN AQUÍ
+    met_value = float(met_values.get(exercise_name, 0)) 
     
     if met_value == 0 or user_weight_kg is None or user_weight_kg <= 0:
         return 0

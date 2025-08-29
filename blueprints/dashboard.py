@@ -16,7 +16,7 @@ def index():
     daily_stats = {
         'total_squats': 0, 'total_lunges': 0, 'total_pushups': 0,
         'total_calf_raises': 0, 'total_plank_duration': 0,
-        'calories_burned_today': 0
+        'calories_burned_today': 0.0 # Inicializar como float
     }
 
     try:
@@ -51,50 +51,37 @@ def index():
         today = datetime.now(timezone.utc).date()
         
         # Sentadillas
-        cur.execute("SELECT COALESCE(SUM(squats_count), 0) FROM squat_entries WHERE user_id = %s AND DATE(timestamp) = %s", (user_id, today))
-        daily_stats['total_squats'] = cur.fetchone()[0]
+        cur.execute("SELECT COALESCE(SUM(squats_count), 0), COALESCE(SUM(calories_burned), 0.0) FROM squat_entries WHERE user_id = %s AND DATE(timestamp) = %s", (user_id, today))
+        squats_data = cur.fetchone()
+        daily_stats['total_squats'] = squats_data[0]
+        daily_stats['calories_burned_today'] += float(squats_data[1]) # Suma solo el valor de calorías
 
         # Zancadas
-        cur.execute("SELECT COALESCE(SUM(lunges_count), 0) FROM lunge_entries WHERE user_id = %s AND DATE(timestamp) = %s", (user_id, today))
-        daily_stats['total_lunges'] = cur.fetchone()[0]
+        cur.execute("SELECT COALESCE(SUM(lunges_count), 0), COALESCE(SUM(calories_burned), 0.0) FROM lunge_entries WHERE user_id = %s AND DATE(timestamp) = %s", (user_id, today))
+        lunges_data = cur.fetchone()
+        daily_stats['total_lunges'] = lunges_data[0]
+        daily_stats['calories_burned_today'] += float(lunges_data[1])
 
         # Flexiones
-        cur.execute("SELECT COALESCE(SUM(pushups_count), 0) FROM pushup_entries WHERE user_id = %s AND DATE(timestamp) = %s", (user_id, today))
-        daily_stats['total_pushups'] = cur.fetchone()[0]
+        cur.execute("SELECT COALESCE(SUM(pushups_count), 0), COALESCE(SUM(calories_burned), 0.0) FROM pushup_entries WHERE user_id = %s AND DATE(timestamp) = %s", (user_id, today))
+        pushups_data = cur.fetchone()
+        daily_stats['total_pushups'] = pushups_data[0]
+        daily_stats['calories_burned_today'] += float(pushups_data[1])
 
         # Elevación de Talones
-        cur.execute("SELECT COALESCE(SUM(calf_raises_count), 0) FROM calf_raise_entries WHERE user_id = %s AND DATE(timestamp) = %s", (user_id, today))
-        daily_stats['total_calf_raises'] = cur.fetchone()[0]
+        cur.execute("SELECT COALESCE(SUM(calf_raises_count), 0), COALESCE(SUM(calories_burned), 0.0) FROM calf_raise_entries WHERE user_id = %s AND DATE(timestamp) = %s", (user_id, today))
+        calf_raises_data = cur.fetchone()
+        daily_stats['total_calf_raises'] = calf_raises_data[0]
+        daily_stats['calories_burned_today'] += float(calf_raises_data[1])
 
         # Plancha
-        cur.execute("SELECT COALESCE(SUM(duration_seconds), 0) FROM plank_entries WHERE user_id = %s AND DATE(timestamp) = %s", (user_id, today))
-        daily_stats['total_plank_duration'] = cur.fetchone()[0] # En segundos
-
-        # Calcular calorías quemadas hoy
-        calories_today = 0
+        cur.execute("SELECT COALESCE(SUM(duration_seconds), 0), COALESCE(SUM(calories_burned), 0.0) FROM plank_entries WHERE user_id = %s AND DATE(timestamp) = %s", (user_id, today))
+        plank_data = cur.fetchone()
+        daily_stats['total_plank_duration'] = plank_data[0] # En segundos
+        daily_stats['calories_burned_today'] += float(plank_data[1])
         
-        # Es crucial convertir los valores Decimal a float antes de operar
-        user_weight_kg = float(g.user.get('weight_kg', 70)) if g.user and g.user.get('weight_kg') else 70.0 # Usar peso del usuario, default 70kg si no definido
-
-        # Fetch MET values for calculation
-        cur.execute("SELECT exercise_name, met_value FROM exercise_met_values;")
-        met_values_raw = cur.fetchall()
-        met_values = {name: float(value) for name, value in met_values_raw} # Convertir MET a float aquí
-
-
-        # Sumar calorías quemadas para cada ejercicio hoy
-        # Sentadillas
-        calories_today += (met_values.get('Sentadillas', 0) * user_weight_kg * (daily_stats['total_squats'] / 100)) # Ajuste por repetición/tiempo
-        # Zancadas
-        calories_today += (met_values.get('Zancadas', 0) * user_weight_kg * (daily_stats['total_lunges'] / 100))
-        # Flexiones
-        calories_today += (met_values.get('Flexiones de brazos', 0) * user_weight_kg * (daily_stats['total_pushups'] / 100))
-        # Elevación de Talones
-        calories_today += (met_values.get('Elevación de talones', 0) * user_weight_kg * (daily_stats['total_calf_raises'] / 100))
-        # Plancha (duración en segundos, convertir a horas)
-        calories_today += (met_values.get('Plancha', 0) * user_weight_kg * (daily_stats['total_plank_duration'] / 3600))
-
-        daily_stats['calories_burned_today'] = round(calories_today, 2)
+        # Redondear el total final de calorías
+        daily_stats['calories_burned_today'] = round(daily_stats['calories_burned_today'], 2)
 
 
     except psycopg2.Error as e:
