@@ -6,6 +6,16 @@ from datetime import datetime, timedelta, timezone
 
 dashboard_bp = Blueprint('dashboard', __name__, template_folder='../templates/dashboard')
 
+# --- NUEVO: Metas diarias recomendadas ---
+DAILY_GOALS = {
+    'calories_burned': 300, # Kcal
+    'total_squats': 50,
+    'total_lunges': 40,
+    'total_pushups': 30,
+    'total_calf_raises': 60,
+    'total_plank_duration': 120 # segundos (2 minutos)
+}
+
 @dashboard_bp.route('/')
 @login_required
 def index():
@@ -23,8 +33,7 @@ def index():
         conn = get_db_connection()
         cur = conn.cursor()
 
-        # Obtener los últimos ejercicios registrados (ejemplo: las últimas 10 entradas combinadas)
-        # Aumentamos el límite de cada ejercicio para tener más variedad
+        # Obtener los últimos ejercicios registrados
         cur.execute("""
             (SELECT 'Sentadillas' as type, squats_count as count_or_duration, timestamp FROM squat_entries WHERE user_id = %s ORDER BY timestamp DESC LIMIT 3)
             UNION ALL
@@ -95,4 +104,4 @@ def index():
         if cur: cur.close()
         if conn: conn.close()
 
-    return render_template('index.html', latest_exercises=latest_exercises, daily_stats=daily_stats)
+    return render_template('index.html', latest_exercises=latest_exercises, daily_stats=daily_stats, daily_goals=DAILY_GOALS) # <-- PASAR METAS
