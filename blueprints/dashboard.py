@@ -71,33 +71,28 @@ def index():
         daily_stats['total_plank_duration'] = cur.fetchone()[0] # En segundos
 
         # Calcular calorías quemadas hoy
-        # Esta es una simplificación; en realidad, el cálculo de calorías por ejercicio se haría
-        # al registrar cada uno. Aquí sumamos un estimado.
-        # Asumimos que la función de cálculo de calorías está en exercises.py o utils.py
-        # Para el dashboard, podemos sumar las calorías que ya fueron calculadas y guardadas
-        # o hacer una estimación rápida. Por simplicidad, aquí haremos una suma hipotética
-        # de calorías. Un sistema real calcularía esto por cada entrada y lo almacenaría.
+        calories_today = 0
+        
+        # Es crucial convertir los valores Decimal a float antes de operar
+        user_weight_kg = float(g.user.get('weight_kg', 70)) if g.user and g.user.get('weight_kg') else 70.0 # Usar peso del usuario, default 70kg si no definido
 
         # Fetch MET values for calculation
         cur.execute("SELECT exercise_name, met_value FROM exercise_met_values;")
         met_values_raw = cur.fetchall()
-        met_values = {name: value for name, value in met_values_raw}
+        met_values = {name: float(value) for name, value in met_values_raw} # Convertir MET a float aquí
 
-        # Calculate calories for today's exercises
-        calories_today = 0
-        weight_kg = g.user.get('weight_kg', 70) # Usar peso del usuario, default 70kg si no definido
 
         # Sumar calorías quemadas para cada ejercicio hoy
         # Sentadillas
-        calories_today += (met_values.get('Sentadillas', 0) * weight_kg * (daily_stats['total_squats'] / 100)) # Ajuste por repetición/tiempo
+        calories_today += (met_values.get('Sentadillas', 0) * user_weight_kg * (daily_stats['total_squats'] / 100)) # Ajuste por repetición/tiempo
         # Zancadas
-        calories_today += (met_values.get('Zancadas', 0) * weight_kg * (daily_stats['total_lunges'] / 100))
+        calories_today += (met_values.get('Zancadas', 0) * user_weight_kg * (daily_stats['total_lunges'] / 100))
         # Flexiones
-        calories_today += (met_values.get('Flexiones de brazos', 0) * weight_kg * (daily_stats['total_pushups'] / 100))
+        calories_today += (met_values.get('Flexiones de brazos', 0) * user_weight_kg * (daily_stats['total_pushups'] / 100))
         # Elevación de Talones
-        calories_today += (met_values.get('Elevación de talones', 0) * weight_kg * (daily_stats['total_calf_raises'] / 100))
+        calories_today += (met_values.get('Elevación de talones', 0) * user_weight_kg * (daily_stats['total_calf_raises'] / 100))
         # Plancha (duración en segundos, convertir a horas)
-        calories_today += (met_values.get('Plancha', 0) * weight_kg * (daily_stats['total_plank_duration'] / 3600))
+        calories_today += (met_values.get('Plancha', 0) * user_weight_kg * (daily_stats['total_plank_duration'] / 3600))
 
         daily_stats['calories_burned_today'] = round(calories_today, 2)
 
