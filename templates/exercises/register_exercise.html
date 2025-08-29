@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+
+{% block title %}Registrar Ejercicio{% endblock %}
+
+{% block content %}
+    <div class="bg-white p-8 rounded-lg shadow-xl text-center max-w-md mx-auto my-10">
+        <h2 class="text-2xl font-bold text-gray-800 mb-6">Registrar Nuevo Ejercicio</h2>
+        <form method="POST" action="{{ url_for('exercises.register_exercise') }}" class="space-y-4">
+            <div>
+                <label for="exercise_type" class="block text-left text-gray-700 text-sm font-medium mb-1">Tipo de Ejercicio:</label>
+                <select id="exercise_type" name="exercise_type" class="form-input w-full" required>
+                    <option value="">Selecciona un ejercicio</option>
+                    {% for type in exercise_types %}
+                    <option value="{{ type }}">{{ type }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div>
+                <label for="value" class="block text-left text-gray-700 text-sm font-medium mb-1">Valor (Repeticiones o Segundos de Plancha):</label>
+                <input type="number" id="value" name="value" class="form-input w-full" placeholder="Ej: 10 (Sentadillas) o 30 (Plancha)" required min="1">
+            </div>
+            <div>
+                <label for="notes" class="block text-left text-gray-700 text-sm font-medium mb-1">Notas (Opcional):</label>
+                <textarea id="notes" name="notes" class="form-input w-full h-24" placeholder="Ej: Me sentí fuerte hoy."></textarea>
+            </div>
+            <button type="submit" class="submit-button w-full mt-6">Guardar Ejercicio</button>
+        </form>
+    </div>
+{% endblock %}
