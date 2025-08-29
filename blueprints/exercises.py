@@ -6,19 +6,18 @@ from datetime import datetime, timezone
 
 exercises_bp = Blueprint('exercises', __name__, template_folder='../templates/exercises')
 
-# Función para calcular calorías quemadas (ejemplo simplificado)
-# Formula: Calorías = MET * Peso (kg) * Duración (horas)
-# Factores de tiempo por repetición más precisos para cada ejercicio
+# --- NUEVO: Factores de tiempo por ejercicio para el cálculo de calorías ---
 EXERCISE_TIME_FACTORS = {
-    'Sentadillas': 4,      # 4 segundos por repetición (bajar y subir)
-    'Zancadas': 5,         # 5 segundos por repetición (ambas piernas)
-    'Flexiones de brazos': 4,  # 4 segundos por repetición
+    'Sentadillas': 4,       # 4 segundos por repetición (bajar y subir)
+    'Zancadas': 5,          # 5 segundos por repetición (ambas piernas)
+    'Flexiones de brazos': 4, # 4 segundos por repetición
     'Elevación de talones': 2, # 2 segundos por repetición
-    'Plancha': 1           # Para plancha, el valor ya está en segundos
+    'Plancha': 1            # Para plancha, el valor ya está en segundos, así que el factor es 1
 }
 
+# Función para calcular calorías quemadas
+# Formula: Calorías = MET * Peso (kg) * Duración (horas)
 def calculate_calories(exercise_name, count_or_duration, user_weight_kg, met_values):
-    # Convertir met_value a float inmediatamente
     met_value = float(met_values.get(exercise_name, 0)) 
     
     if met_value == 0 or user_weight_kg is None or user_weight_kg <= 0:
@@ -26,15 +25,16 @@ def calculate_calories(exercise_name, count_or_duration, user_weight_kg, met_val
 
     if exercise_name == 'Plancha':
         # Duración ya está en segundos, convertir a horas
-        duration_hours = count_or_duration / 3600
+        duration_seconds = count_or_duration
     else:
         # Usar factor de tiempo específico para cada ejercicio
-        time_per_unit = EXERCISE_TIME_FACTORS.get(exercise_name, 3)
+        time_per_unit = EXERCISE_TIME_FACTORS.get(exercise_name, 3) # Valor por defecto si no se encuentra
         duration_seconds = count_or_duration * time_per_unit
-        duration_hours = duration_seconds / 3600
-
+    
+    duration_hours = duration_seconds / 3600 # Convertir segundos totales a horas
     calories = met_value * user_weight_kg * duration_hours
-    return round(max(calories, 0), 2)  # Asegurar que no sea negativo
+    
+    return round(max(calories, 0), 2) # Asegurar que no sea negativo
 
 
 # Función auxiliar para formatear entradas de la base de datos
