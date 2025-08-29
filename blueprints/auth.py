@@ -1,14 +1,14 @@
 from flask import Blueprint, render_template, redirect, url_for, request, flash, session, g
-from config import get_db_connection, hash_password, check_password_hash # Corregido check_password_hash typo
+# ¡CORRECCIÓN AQUÍ! Importar verify_password
+from config import get_db_connection, hash_password, verify_password
 import psycopg2
 from datetime import datetime
-import functools # <-- Añade esta importación
+import functools
 
 auth_bp = Blueprint('auth', __name__, template_folder='../templates/auth')
 
-# Decorador para requerir inicio de sesión
 def login_required(view):
-    @functools.wraps(view) # <-- Añade esta línea
+    @functools.wraps(view)
     def wrapped_view(**kwargs):
         if g.user is None:
             flash('Debes iniciar sesión para acceder a esta página.', 'error')
@@ -18,7 +18,7 @@ def login_required(view):
 
 @auth_bp.route('/register', methods=('GET', 'POST'))
 def register():
-    if g.user: # Si ya está logeado, redirigir al dashboard
+    if g.user:
         return redirect(url_for('dashboard.index'))
 
     if request.method == 'POST':
@@ -43,7 +43,6 @@ def register():
                 conn = get_db_connection()
                 cur = conn.cursor()
 
-                # Convertir datos numéricos y de fecha
                 birth_date = datetime.strptime(birth_date_str, '%Y-%m-%d').date() if birth_date_str else None
                 height_cm = int(height_cm_str) if height_cm_str else None
                 weight_kg = float(weight_kg_str) if weight_kg_str else None
@@ -63,13 +62,13 @@ def register():
             except Exception as e:
                 error = f"Error al registrar usuario: {e}"
         
-        flash(error, 'error') # Muestra el error si existe
+        flash(error, 'error')
 
     return render_template('register.html')
 
 @auth_bp.route('/login', methods=('GET', 'POST'))
 def login():
-    if g.user: # Si ya está logeado, redirigir al dashboard
+    if g.user:
         return redirect(url_for('dashboard.index'))
 
     if request.method == 'POST':
@@ -87,12 +86,13 @@ def login():
 
             if user_data is None:
                 error = 'Nombre de usuario incorrecto.'
-            elif not check_password_hash(user_data[2], password): # user_data[2] es password_hash
+            # ¡CORRECCIÓN AQUÍ! Usar verify_password
+            elif not verify_password(user_data[2], password): # user_data[2] es password_hash
                 error = 'Contraseña incorrecta.'
 
             if error is None:
                 session.clear()
-                session['user_id'] = user_data[0] # user_data[0] es id
+                session['user_id'] = user_data[0]
                 flash('¡Has iniciado sesión con éxito!', 'success')
                 return redirect(url_for('dashboard.index'))
 
