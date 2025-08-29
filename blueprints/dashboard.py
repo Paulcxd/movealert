@@ -24,16 +24,17 @@ def index():
         cur = conn.cursor()
 
         # Obtener los últimos ejercicios registrados (ejemplo: las últimas 10 entradas combinadas)
+        # Aumentamos el límite de cada ejercicio para tener más variedad
         cur.execute("""
-            (SELECT 'Sentadillas' as type, squats_count as count_or_duration, timestamp FROM squat_entries WHERE user_id = %s ORDER BY timestamp DESC LIMIT 2)
+            (SELECT 'Sentadillas' as type, squats_count as count_or_duration, timestamp FROM squat_entries WHERE user_id = %s ORDER BY timestamp DESC LIMIT 3)
             UNION ALL
-            (SELECT 'Zancadas' as type, lunges_count as count_or_duration, timestamp FROM lunge_entries WHERE user_id = %s ORDER BY timestamp DESC LIMIT 2)
+            (SELECT 'Zancadas' as type, lunges_count as count_or_duration, timestamp FROM lunge_entries WHERE user_id = %s ORDER BY timestamp DESC LIMIT 3)
             UNION ALL
-            (SELECT 'Flexiones' as type, pushups_count as count_or_duration, timestamp FROM pushup_entries WHERE user_id = %s ORDER BY timestamp DESC LIMIT 2)
+            (SELECT 'Flexiones' as type, pushups_count as count_or_duration, timestamp FROM pushup_entries WHERE user_id = %s ORDER BY timestamp DESC LIMIT 3)
             UNION ALL
-            (SELECT 'Elevación de Talones' as type, calf_raises_count as count_or_duration, timestamp FROM calf_raise_entries WHERE user_id = %s ORDER BY timestamp DESC LIMIT 2)
+            (SELECT 'Elevación de Talones' as type, calf_raises_count as count_or_duration, timestamp FROM calf_raise_entries WHERE user_id = %s ORDER BY timestamp DESC LIMIT 3)
             UNION ALL
-            (SELECT 'Plancha' as type, duration_seconds as count_or_duration, timestamp FROM plank_entries WHERE user_id = %s ORDER BY timestamp DESC LIMIT 2)
+            (SELECT 'Plancha' as type, duration_seconds as count_or_duration, timestamp FROM plank_entries WHERE user_id = %s ORDER BY timestamp DESC LIMIT 3)
             ORDER BY timestamp DESC
             LIMIT 10;
         """, (user_id, user_id, user_id, user_id, user_id))
@@ -54,7 +55,7 @@ def index():
         cur.execute("SELECT COALESCE(SUM(squats_count), 0), COALESCE(SUM(calories_burned), 0.0) FROM squat_entries WHERE user_id = %s AND DATE(timestamp) = %s", (user_id, today))
         squats_data = cur.fetchone()
         daily_stats['total_squats'] = squats_data[0]
-        daily_stats['calories_burned_today'] += float(squats_data[1]) # Suma solo el valor de calorías
+        daily_stats['calories_burned_today'] += float(squats_data[1])
 
         # Zancadas
         cur.execute("SELECT COALESCE(SUM(lunges_count), 0), COALESCE(SUM(calories_burned), 0.0) FROM lunge_entries WHERE user_id = %s AND DATE(timestamp) = %s", (user_id, today))

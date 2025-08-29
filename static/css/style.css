@@ -1,70 +1,185 @@
 /* Custom CSS for MoveAlert App */
 
-/* ... (mantén el CSS existente) ... */
+/* Ajustes generales para el cuerpo y contenedor principal */
+body {
+    font-family: "Inter", sans-serif; /* Asegura que la fuente Inter esté aplicada */
+    background-color: #f3f4f6;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    align-items: center;
+    min-height: 100vh;
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
 
-/* Nuevos estilos para secciones de ejercicio */
+.container {
+    max-width: 1200px;
+    width: 95%;
+    padding: 30px;
+    box-sizing: border-box;
+}
+
+/* Estilos de formularios e inputs */
+.form-input {
+    width: 100%;
+    padding: 10px;
+    border: 1px solid #d1d5db;
+    border-radius: 8px;
+    font-size: 1rem;
+    box-sizing: border-box;
+}
+
+.submit-button {
+    background-color: #4f46e5;
+    color: white;
+    padding: 12px 25px;
+    border-radius: 10px;
+    font-size: 1.1rem;
+    font-weight: bold;
+    cursor: pointer;
+    transition: background-color 0.3s ease;
+    border: none;
+    box-sizing: border-box;
+}
+.submit-button:hover {
+    background-color: #6366f1;
+}
+
+/* Estilos para mensajes flash */
+.flash-message {
+    padding: 10px;
+    margin-bottom: 15px;
+    border-radius: 8px;
+    text-align: center;
+    font-weight: 500;
+}
+.flash-message.error {
+    background-color: #fee2e2;
+    color: #ef4444;
+    border: 1px solid #fca5a5;
+}
+.flash-message.success {
+    background-color: #d1fae5;
+    color: #059669;
+    border: 1px solid #6ee7b7;
+}
+
+/* Estilos de tabla */
+.table-container {
+    margin-top: 25px;
+    max-height: 400px;
+    overflow-y: auto;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+}
+.squat-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.95rem;
+}
+.squat-table th, .squat-table td {
+    padding: 12px 15px;
+    text-align: left;
+    border-bottom: 1px solid #e5e7eb;
+}
+.squat-table th {
+    background-color: #f9fafb;
+    font-weight: 600;
+    color: #374151;
+    position: sticky;
+    top: 0;
+    z-index: 1;
+}
+.squat-table tbody tr:hover {
+    background-color: #f3f4f6;
+}
+
+/* Botón de eliminación */
+.delete-button {
+    background-color: #ef4444;
+    color: white;
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-size: 0.85rem;
+    cursor: pointer;
+    transition: background-color 0.3s ease;
+    border: none;
+}
+.delete-button:hover {
+    background-color: #dc2626;
+}
+
+/* Estilos para secciones de ejercicio/dashboard (si los usas) */
 .exercise-section {
-    background-color: #f9fafb; /* Fondo ligeramente diferente para secciones */
+    background-color: #f9fafb;
     border: 1px solid #e5e7eb;
     border-radius: 10px;
     padding: 25px;
     margin-bottom: 25px;
     box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
 }
-
 .exercise-section h2 {
-    color: #1f2937; /* Color más oscuro para títulos de sección */
+    color: #1f2937;
     margin-bottom: 20px;
     font-size: 1.8rem;
     font-weight: 700;
 }
-
 .exercise-section h3 {
-    color: #374151; /* Color para subtítulos de historial */
+    color: #374151;
     margin-top: 25px;
     margin-bottom: 15px;
     font-size: 1.3rem;
     font-weight: 600;
 }
 
-/* Ajustes generales para el contenedor principal para acomodar más contenido */
-.container {
-    max-width: 900px; /* Aumenta el ancho máximo del contenedor principal */
-    width: 95%; /* Asegura que sea responsivo */
-    padding: 40px;
-}
-
-/* Ajustes para formularios dentro de secciones */
-.exercise-section form {
-    margin-bottom: 20px;
-}
-
-.exercise-section .form-input {
-    max-width: 250px; /* Limita el ancho del input dentro de cada sección */
-    margin-left: auto;
-    margin-right: auto;
-}
-
-.exercise-section .submit-button {
-    max-width: 250px; /* Limita el ancho del botón dentro de cada sección */
-    margin-left: auto;
-    margin-right: auto;
-}
-
 /* Media queries para responsividad en secciones */
 @media (max-width: 768px) {
     .container {
-        padding: 20px;
-        max-width: 100%;
+        padding: 15px;
         width: 100%;
     }
-    .exercise-section {
-        padding: 15px;
+    .submit-button, .form-input {
+        padding: 10px 20px;
+        font-size: 1rem;
     }
-    .exercise-section h2 {
-        font-size: 1.5rem;
+    .squat-table th, .squat-table td {
+        padding: 8px 10px;
+        font-size: 0.8rem;
     }
-    .exercise-section h3 {
-        font-size: 1.1rem;
+    .delete-button {
+        padding: 4px 8px;
+        font-size: 0.75rem;
+    }
+    /* Estilos para el menú de navegación móvil */
+    #main-menu {
+        flex-direction: column; /* Apila los elementos verticalmente */
+        align-items: center; /* Centra los elementos */
+        justify-content: center; /* Centra el contenido verticalmente */
+        position: fixed; /* Fija el menú en la pantalla */
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background-color: rgba(67, 56, 202, 0.95); /* Fondo oscuro semitransparente */
+        z-index: 1000; /* Asegura que el menú esté por encima de todo */
+        padding: 20px;
+        box-sizing: border-box;
+    }
+    #main-menu li {
+        margin: 10px 0; /* Espaciado entre elementos del menú */
+    }
+    #main-menu a {
+        font-size: 1.5rem; /* Aumenta el tamaño de fuente para mejor toque */
+        padding: 10px 20px;
+        display: block;
+        width: fit-content; /* Ajusta el ancho al contenido */
+        margin: 0 auto; /* Centra los enlaces */
+        border-radius: 8px;
+        transition: background-color 0.2s ease;
+    }
+    #main-menu a:hover {
+        background-color: rgba(255, 255, 255, 0.1);
     }
 }

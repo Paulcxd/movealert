@@ -5,23 +5,39 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}MoveAlert{% endblock %}</title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Incluye Font Awesome para el icono de hamburguesa -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 <body class="font-sans antialiased bg-gray-100 min-h-screen flex flex-col">
     <header class="bg-indigo-700 text-white p-4 shadow-md">
-        <nav class="container mx-auto flex justify-between items-center">
-            <a href="{{ url_for('index') }}" class="text-2xl font-bold">MoveAlert</a>
-            <ul class="flex space-x-4">
+        <nav class="container mx-auto flex justify-between items-center relative"> {# Añadido 'relative' para posicionamiento #}
+            <a href="{{ url_for('index') }}" class="text-2xl font-bold z-20">MoveAlert</a> {# z-20 para que esté por encima del menú #}
+            
+            <!-- Botón de Hamburguesa para móviles -->
+            <button id="menu-toggle" class="lg:hidden text-white focus:outline-none z-20"> {# z-20 para que esté por encima del menú #}
+                <i class="fas fa-bars text-xl"></i>
+            </button>
+
+            <!-- Menú de Navegación (oculto por defecto en móviles) -->
+            <ul id="main-menu" class="hidden lg:flex flex-col lg:flex-row space-y-2 lg:space-y-0 lg:space-x-4
+                                       absolute lg:static top-0 left-0 w-full h-screen lg:h-auto
+                                       bg-indigo-700 lg:bg-transparent p-6 lg:p-0
+                                       items-center justify-center lg:justify-end text-xl lg:text-base z-10">
+                {# Botón de cierre para móviles #}
+                <button id="close-menu" class="lg:hidden absolute top-4 right-4 text-white focus:outline-none z-20">
+                    <i class="fas fa-times text-xl"></i>
+                </button>
                 {% if g.user %}
-                <li><a href="{{ url_for('dashboard.index') }}" class="hover:text-indigo-200">Dashboard</a></li>
-                <li><a href="{{ url_for('exercises.register_exercise') }}" class="hover:text-indigo-200">Registrar Ejercicio</a></li>
-                <li><a href="{{ url_for('exercises.history') }}" class="hover:text-indigo-200">Historial</a></li>
-                <li><a href="{{ url_for('stats.progress') }}" class="hover:text-indigo-200">Estadísticas</a></li>
-                <li><a href="{{ url_for('profile.settings') }}" class="hover:text-indigo-200">Perfil ({{ g.user.username }})</a></li>
-                <li><a href="{{ url_for('auth.logout') }}" class="hover:text-indigo-200">Cerrar Sesión</a></li>
+                <li><a href="{{ url_for('dashboard.index') }}" class="hover:text-indigo-200 block py-2 lg:py-0">Dashboard</a></li>
+                <li><a href="{{ url_for('exercises.register_exercise') }}" class="hover:text-indigo-200 block py-2 lg:py-0">Registrar Ejercicio</a></li>
+                <li><a href="{{ url_for('exercises.history') }}" class="hover:text-indigo-200 block py-2 lg:py-0">Historial</a></li>
+                <li><a href="{{ url_for('stats.progress') }}" class="hover:text-indigo-200 block py-2 lg:py-0">Estadísticas</a></li>
+                <li><a href="{{ url_for('profile.settings') }}" class="hover:text-indigo-200 block py-2 lg:py-0">Perfil ({{ g.user.username }})</a></li>
+                <li><a href="{{ url_for('auth.logout') }}" class="hover:text-indigo-200 block py-2 lg:py-0">Cerrar Sesión</a></li>
                 {% else %}
-                <li><a href="{{ url_for('auth.register') }}" class="hover:text-indigo-200">Registrarse</a></li>
-                <li><a href="{{ url_for('auth.login') }}" class="hover:text-indigo-200">Iniciar Sesión</a></li>
+                <li><a href="{{ url_for('auth.register') }}" class="hover:text-indigo-200 block py-2 lg:py-0">Registrarse</a></li>
+                <li><a href="{{ url_for('auth.login') }}" class="hover:text-indigo-200 block py-2 lg:py-0">Iniciar Sesión</a></li>
                 {% endif %}
             </ul>
         </nav>
