@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+
+{% block title %}Iniciar Sesión{% endblock %}
+
+{% block content %}
+    <div class="bg-white p-8 rounded-lg shadow-xl text-center max-w-md mx-auto my-10">
+        <h2 class="text-2xl font-bold text-gray-800 mb-6">Iniciar Sesión en MoveAlert</h2>
+        <form method="POST" action="{{ url_for('auth.login') }}" class="space-y-4">
+            <div>
+                <label for="username" class="block text-left text-gray-700 text-sm font-medium mb-1">Nombre de Usuario:</label>
+                <input type="text" id="username" name="username" class="form-input w-full" required>
+            </div>
+            <div>
+                <label for="password" class="block text-left text-gray-700 text-sm font-medium mb-1">Contraseña:</label>
+                <input type="password" id="password" name="password" class="form-input w-full" required>
+            </div>
+            <button type="submit" class="submit-button w-full mt-6">Iniciar Sesión</button>
+        </form>
+        <p class="text-gray-600 text-sm mt-4">¿No tienes cuenta? <a href="{{ url_for('auth.register') }}" class="text-indigo-600 hover:underline">Regístrate aquí</a></p>
+    </div>
+{% endblock %}

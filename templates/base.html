@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}MoveAlert{% endblock %}</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="font-sans antialiased bg-gray-100 min-h-screen flex flex-col">
+    <header class="bg-indigo-700 text-white p-4 shadow-md">
+        <nav class="container mx-auto flex justify-between items-center">
+            <a href="{{ url_for('index') }}" class="text-2xl font-bold">MoveAlert</a>
+            <ul class="flex space-x-4">
+                {% if g.user %}
+                <li><a href="{{ url_for('dashboard.index') }}" class="hover:text-indigo-200">Dashboard</a></li>
+                <li><a href="{{ url_for('exercises.register_exercise') }}" class="hover:text-indigo-200">Registrar Ejercicio</a></li>
+                <li><a href="{{ url_for('exercises.history') }}" class="hover:text-indigo-200">Historial</a></li>
+                <li><a href="{{ url_for('stats.progress') }}" class="hover:text-indigo-200">Estadísticas</a></li>
+                <li><a href="{{ url_for('profile.settings') }}" class="hover:text-indigo-200">Perfil ({{ g.user.username }})</a></li>
+                <li><a href="{{ url_for('auth.logout') }}" class="hover:text-indigo-200">Cerrar Sesión</a></li>
+                {% else %}
+                <li><a href="{{ url_for('auth.register') }}" class="hover:text-indigo-200">Registrarse</a></li>
+                <li><a href="{{ url_for('auth.login') }}" class="hover:text-indigo-200">Iniciar Sesión</a></li>
+                {% endif %}
+            </ul>
+        </nav>
+    </header>
+
+    <main class="flex-grow container mx-auto p-6 mt-4">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="messages mb-6">
+                    {% for category, message in messages %}
+                        <div class="flash-message {% if category == 'error' %}error{% else %}success{% endif %}">
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer class="bg-gray-800 text-white p-4 text-center mt-auto">
+        <p>&copy; {{ current_year }} MoveAlert. Todos los derechos reservados.</p>
+    </footer>
+
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>
