@@ -8,7 +8,9 @@
 
         <p class="text-gray-600 mb-8">¡Visualiza tu avance de manera motivadora!</p>
         
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-10">
+        {# Sección de Totales de Por Vida #}
+        <h3 class="text-2xl font-semibold text-gray-800 mb-4">Totales de Por Vida</h3>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 mb-10">
             <div class="bg-indigo-50 p-6 rounded-lg shadow-md text-center">
                 <h3 class="text-xl font-semibold text-indigo-700 mb-2">Total Calorías Quemadas</h3>
                 <p class="text-5xl font-bold text-indigo-800">{{ lifetime_totals.total_calories }} <span class="text-lg">Kcal</span></p>
@@ -16,10 +18,6 @@
             <div class="bg-gray-50 p-6 rounded-lg shadow-md text-center">
                 <h3 class="text-xl font-semibold text-gray-700 mb-2">Total Sentadillas</h3>
                 <p class="text-5xl font-bold text-gray-800">{{ lifetime_totals.total_squats }}</p>
-            </div>
-            <div class="bg-gray-50 p-6 rounded-lg shadow-md text-center">
-                <h3 class="text-xl font-semibold text-gray-700 mb-2">Total Plancha</h3>
-                <p class="text-5xl font-bold text-gray-800">{{ lifetime_totals.total_plank_duration }} <span class="text-lg">s</span></p>
             </div>
             <div class="bg-gray-50 p-6 rounded-lg shadow-md text-center">
                 <h3 class="text-xl font-semibold text-gray-700 mb-2">Total Zancadas</h3>
@@ -33,13 +31,80 @@
                 <h3 class="text-xl font-semibold text-gray-700 mb-2">Total Elev. Talones</h3>
                 <p class="text-5xl font-bold text-gray-800">{{ lifetime_totals.total_calf_raises }}</p>
             </div>
+            <div class="bg-gray-50 p-6 rounded-lg shadow-md text-center">
+                <h3 class="text-xl font-semibold text-gray-700 mb-2">Total Plancha</h3>
+                <p class="text-5xl font-bold text-gray-800">{{ lifetime_totals.total_plank_duration }} <span class="text-lg">s</span></p>
+            </div>
         </div>
 
+        {# Sección de Comparaciones #}
+        <h3 class="text-2xl font-semibold text-gray-800 mb-4 mt-8">Comparaciones Rápidas</h3>
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-10">
+            {# Comparación con Ayer #}
+            <div class="bg-purple-50 p-6 rounded-lg shadow-md">
+                <h4 class="text-xl font-semibold text-purple-700 mb-3">Tu Día de Hoy vs Ayer</h4>
+                <div class="grid grid-cols-2 gap-4 text-left">
+                    <div>
+                        <p class="text-lg font-medium text-gray-800">Hoy ({{ daily_stats_today.total_calories }} Kcal):</p>
+                        <ul class="list-disc list-inside text-gray-700 ml-4">
+                            <li>Sentadillas: {{ daily_stats_today.total_squats }}</li>
+                            <li>Zancadas: {{ daily_stats_today.total_lunges }}</li>
+                            <li>Flexiones: {{ daily_stats_today.total_pushups }}</li>
+                            <li>Elev. Talones: {{ daily_stats_today.total_calf_raises }}</li>
+                            <li>Plancha: {{ daily_stats_today.total_plank_duration }} s</li>
+                        </ul>
+                    </div>
+                    <div>
+                        <p class="text-lg font-medium text-gray-800">Ayer ({{ daily_stats_yesterday.total_calories }} Kcal):</p>
+                        <ul class="list-disc list-inside text-gray-700 ml-4">
+                            <li>Sentadillas: {{ daily_stats_yesterday.total_squats }}</li>
+                            <li>Zancadas: {{ daily_stats_yesterday.total_lunges }}</li>
+                            <li>Flexiones: {{ daily_stats_yesterday.total_pushups }}</li>
+                            <li>Elev. Talones: {{ daily_stats_yesterday.total_calf_raises }}</li>
+                            <li>Plancha: {{ daily_stats_yesterday.total_plank_duration }} s</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            {# Comparación con Semana Anterior #}
+            <div class="bg-pink-50 p-6 rounded-lg shadow-md">
+                <h4 class="text-xl font-semibold text-pink-700 mb-3">Tu Semana Actual vs Semana Pasada</h4>
+                <div class="grid grid-cols-2 gap-4 text-left">
+                    <div>
+                        <p class="text-lg font-medium text-gray-800">Esta Semana (calculado en el dashboard):</p>
+                        <ul class="list-disc list-inside text-gray-700 ml-4">
+                            {# Aquí podrías obtener el total de la semana actual si lo calculamos en el backend #}
+                            <li>Consulta el Dashboard para totales semanales.</li>
+                        </ul>
+                    </div>
+                    <div>
+                        <p class="text-lg font-medium text-gray-800">Semana Pasada ({{ last_week_stats.total_calories }} Kcal):</p>
+                        <ul class="list-disc list-inside text-gray-700 ml-4">
+                            <li>Sentadillas: {{ last_week_stats.total_squats }}</li>
+                            <li>Zancadas: {{ last_week_stats.total_lunges }}</li>
+                            <li>Flexiones: {{ last_week_stats.total_pushups }}</li>
+                            <li>Elev. Talones: {{ last_week_stats.total_calf_raises }}</li>
+                            <li>Plancha: {{ last_week_stats.total_plank_duration }} s</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {# Sección de Gráficos #}
+        <h3 class="text-2xl font-semibold text-gray-800 mb-4 mt-8">Gráfico de Calorías Diarias (Últimos 30 Días)</h3>
+        <div class="bg-gray-50 p-6 rounded-lg shadow-md mb-10">
+            <canvas id="dailyCaloriesChart"></canvas>
+        </div>
+
+
+        {# Sección de resúmenes semanales y mensuales de calorías #}
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-10">
             <div class="bg-blue-50 p-6 rounded-lg shadow-md">
                 <h3 class="text-xl font-semibold text-blue-700 mb-4">Calorías Quemadas por Semana</h3>
                 {% if weekly_summary_calories %}
-                    <ul class="list-disc list-inside text-left">
+                    <ul class="list-disc list-inside text-left max-h-60 overflow-y-auto">
                         {% for week_start, calories in weekly_summary_calories.items() %}
                             <li class="mb-1 text-gray-700">{{ week_start }}: {{ calories }} Kcal</li>
                         {% endfor %}
@@ -51,7 +116,7 @@
             <div class="bg-green-50 p-6 rounded-lg shadow-md">
                 <h3 class="text-xl font-semibold text-green-700 mb-4">Calorías Quemadas por Mes</h3>
                 {% if monthly_summary_calories %}
-                    <ul class="list-disc list-inside text-left">
+                    <ul class="list-disc list-inside text-left max-h-60 overflow-y-auto">
                         {% for month, calories in monthly_summary_calories.items() %}
                             <li class="mb-1 text-gray-700">{{ month }}: {{ calories }} Kcal</li>
                         {% endfor %}
@@ -68,7 +133,16 @@
         </div>
     </div>
 
-    {# --- NUEVO: Script para la lógica de estadísticas específicas --- #}
+    {# --- Cargar Chart.js --- #}
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    {# --- Script para la lógica de estadísticas específicas --- #}
     <script src="{{ url_for('static', filename='js/stats.js') }}"></script>
-    {# --- FIN NUEVO --- #}
+    
+    {# --- Datos para Chart.js pasados desde Flask --- #}
+    <script>
+        // Asegúrate de que los nombres de las variables sean válidos en JS
+        // y que el filtro tojson las convierta correctamente a un formato JS válido
+        const chartLabels = {{ chart_labels | tojson }};
+        const chartData = {{ chart_data | tojson }};
+    </script>
 {% endblock %}
