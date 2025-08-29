@@ -27,8 +27,9 @@ def settings():
     user_data = None
     daily_goals = DEFAULT_DAILY_GOALS.copy()
     
-    total_potential_calories = 0.0 # Variable para las calorías totales de las metas
-    met_values = {} # Para almacenar los valores MET de la DB
+    # total_potential_calories ahora solo sumará las calorías de las metas de EJERCICIOS
+    total_potential_calories_from_exercises = 0.0 # Renombrado para mayor claridad
+    met_values = {}
     user_weight_kg = float(g.user.get('weight_kg', 70)) if g.user and g.user.get('weight_kg') else 70.0
 
 
@@ -80,19 +81,19 @@ def settings():
         met_values_raw = cur.fetchall()
         met_values = {name: float(value) for name, value in met_values_raw}
 
-        # --- Calcular calorías totales potenciales de las metas ---
-        total_potential_calories += daily_goals['goal_calories_burned'] # Sumar la meta de calorías explícita
-        total_potential_calories += calculate_calories('Sentadillas', daily_goals['goal_total_squats'], user_weight_kg, met_values)
-        total_potential_calories += calculate_calories('Zancadas', daily_goals['goal_total_lunges'], user_weight_kg, met_values)
-        total_potential_calories += calculate_calories('Flexiones de brazos', daily_goals['goal_total_pushups'], user_weight_kg, met_values)
-        total_potential_calories += calculate_calories('Elevación de talones', daily_goals['goal_total_calf_raises'], user_weight_kg, met_values)
-        total_potential_calories += calculate_calories('Plancha', daily_goals['goal_total_plank_duration'], user_weight_kg, met_values)
+        # --- Calcular calorías totales potenciales de las metas de EJERCICIOS (sin incluir goal_calories_burned) ---
+        # total_potential_calories_from_exercises += daily_goals['goal_calories_burned'] # <-- ELIMINADO
+        total_potential_calories_from_exercises += calculate_calories('Sentadillas', daily_goals['goal_total_squats'], user_weight_kg, met_values)
+        total_potential_calories_from_exercises += calculate_calories('Zancadas', daily_goals['goal_total_lunges'], user_weight_kg, met_values)
+        total_potential_calories_from_exercises += calculate_calories('Flexiones de brazos', daily_goals['goal_total_pushups'], user_weight_kg, met_values)
+        total_potential_calories_from_exercises += calculate_calories('Elevación de talones', daily_goals['goal_total_calf_raises'], user_weight_kg, met_values)
+        total_potential_calories_from_exercises += calculate_calories('Plancha', daily_goals['goal_total_plank_duration'], user_weight_kg, met_values)
         
-        total_potential_calories = round(total_potential_calories, 2)
+        total_potential_calories_from_exercises = round(total_potential_calories_from_exercises, 2)
 
 
         if request.method == 'POST':
-            # --- Actualizar datos del perfil ---
+            # ... (código para actualizar perfil y metas sin cambios sustanciales aquí) ...
             username = request.form['username']
             gender = request.form.get('gender')
             birth_date_str = request.form.get('birth_date')
@@ -161,5 +162,8 @@ def settings():
         if cur: cur.close()
         if conn: conn.close()
     
-    # Asegurarse de que user_data, daily_goals y total_potential_calories se pasen
-    return render_template('settings.html', user=user_data, daily_goals=daily_goals, total_potential_calories=total_potential_calories)
+    # Asegurarse de que user_data, daily_goals y total_potential_calories_from_exercises se pasen
+    return render_template('settings.html', 
+                           user=user_data, 
+                           daily_goals=daily_goals, 
+                           total_potential_calories_from_exercises=total_potential_calories_from_exercises)
