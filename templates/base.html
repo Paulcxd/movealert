@@ -4,8 +4,13 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}MoveAlert{% endblock %}</title>
+    <!-- Favicon personalizado - Usando Font Awesome como ejemplo -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><text x='0' y='14' font-size='16'>🏃</text></svg>">
+    <!-- También puedes usar un archivo .ico o .png si lo tienes en /static/img/favicon.png -->
+    <!-- <link rel="icon" type="image/png" href="{{ url_for('static', filename='img/favicon.png') }}"> -->
+
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Incluye Font Awesome para el icono de hamburguesa -->
+    <!-- Incluye Font Awesome para el icono de hamburguesa y otros iconos -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
