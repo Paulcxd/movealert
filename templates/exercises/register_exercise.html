@@ -11,14 +11,19 @@
                 <select id="exercise_type" name="exercise_type" class="form-input w-full" required>
                     <option value="">Selecciona un ejercicio</option>
                     {% for type in exercise_types %}
-                    <option value="{{ type }}">{{ type }}</option>
+                    <option value="{{ type }}" {% if request.form.exercise_type == type %}selected{% endif %}>{{ type }}</option>
                     {% endfor %}
                 </select>
             </div>
-            <div>
+
+            {# Contenedor para la entrada de valor o el cronómetro #}
+            <div id="value-input-container">
+                {# Por defecto, mostramos la entrada numérica #}
                 <label for="value" class="block text-left text-gray-700 text-sm font-medium mb-1">Valor (Repeticiones o Segundos de Plancha):</label>
-                <input type="number" id="value" name="value" class="form-input w-full" placeholder="Ej: 10 (Sentadillas) o 30 (Plancha)" required min="1">
+                <input type="number" id="value" name="value" class="form-input w-full" placeholder="Ej: 10 (Sentadillas) o 30 (Plancha)" required min="1" value="{{ request.form.value if request.form.value }}">
             </div>
+
+            {# Botón de submit #}
             <button type="submit" class="submit-button w-full mt-6">Guardar Ejercicio</button>
         </form>
 
