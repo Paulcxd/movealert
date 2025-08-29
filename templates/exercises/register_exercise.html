@@ -28,9 +28,9 @@
             <ul class="list-disc list-inside text-left mx-auto max-w-xs">
                 {% for exercise, factor in exercise_time_factors.items() %}
                     {% if exercise == 'Plancha' %}
-                        <li>**{{ exercise }}**: Valor ingresado es la duración directa en segundos.</li>
+                        <li>{{ exercise }}: La duración ya está en segundos.</li>
                     {% else %}
-                        <li>**{{ exercise }}**: {{ factor }} segundos por repetición.</li>
+                        <li>{{ exercise }}: {{ factor }} segundos por repetición.</li>
                     {% endif %}
                 {% endfor %}
             </ul>
