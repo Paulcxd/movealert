@@ -1,0 +1,75 @@
+{% extends 'base.html' %}
+
+{% block title %}Historial de Ejercicios{% endblock %}
+
+{% block content %}
+    <div class="bg-white p-8 rounded-lg shadow-xl">
+        <h2 class="text-3xl font-bold text-gray-800 mb-6">Historial de Ejercicios</h2>
+
+        <form method="GET" action="{{ url_for('exercises.history') }}" class="mb-8 p-4 bg-gray-50 rounded-lg shadow-inner flex flex-wrap gap-4 items-end">
+            <div class="flex-grow min-w-[200px]">
+                <label for="exercise_type" class="block text-left text-gray-700 text-sm font-medium mb-1">Filtrar por Ejercicio:</label>
+                <select id="exercise_type" name="exercise_type" class="form-input w-full">
+                    <option value="">Todos</option>
+                    <option value="Sentadillas" {% if exercise_filter == 'Sentadillas' %}selected{% endif %}>Sentadillas</option>
+                    <option value="Zancadas" {% if exercise_filter == 'Zancadas' %}selected{% endif %}>Zancadas</option>
+                    <option value="Flexiones de brazos" {% if exercise_filter == 'Flexiones de brazos' %}selected{% endif %}>Flexiones de brazos</option>
+                    <option value="Elevación de talones" {% if exercise_filter == 'Elevación de talones' %}selected{% endif %}>Elevación de talones</option>
+                    <option value="Plancha" {% if exercise_filter == 'Plancha' %}selected{% endif %}>Plancha</option>
+                </select>
+            </div>
+            <div class="flex-grow min-w-[180px]">
+                <label for="start_date" class="block text-left text-gray-700 text-sm font-medium mb-1">Desde Fecha:</label>
+                <input type="date" id="start_date" name="start_date" class="form-input w-full" value="{{ start_date if start_date }}">
+            </div>
+            <div class="flex-grow min-w-[180px]">
+                <label for="end_date" class="block text-left text-gray-700 text-sm font-medium mb-1">Hasta Fecha:</label>
+                <input type="date" id="end_date" name="end_date" class="form-input w-full" value="{{ end_date if end_date }}">
+            </div>
+            <div class="flex-shrink-0">
+                <button type="submit" class="submit-button px-6 py-2">Aplicar Filtros</button>
+            </div>
+            <div class="flex-shrink-0">
+                <a href="{{ url_for('exercises.history') }}" class="delete-button px-6 py-2 bg-gray-400 hover:bg-gray-500">Limpiar Filtros</a>
+            </div>
+        </form>
+
+        {% if entries %}
+            <div class="table-container max-h-[600px]">
+                <table class="squat-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Ejercicio</th>
+                            <th>Fecha</th>
+                            <th>Hora</th>
+                            <th>Valor</th>
+                            <th>Calorías (Kcal)</th>
+                            <th>Acción</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for entry in entries %}
+                        <tr>
+                            <td>{{ entry.id }}</td>
+                            <td>{{ entry.type }}</td>
+                            <td>{{ entry.date }}</td>
+                            <td>{{ entry.time }}</td>
+                            <td>{{ entry.value }}{% if entry.type == 'Plancha' %} s{% endif %}</td>
+                            <td>{{ entry.calories | round(2) }}</td>
+                            <td>
+                                <form action="{{ url_for('exercises.delete_entry', exercise_type=entry.type, entry_id=entry.id) }}" method="POST" onsubmit="return confirm('¿Estás seguro de que quieres eliminar esta entrada de {{ entry.type }}?');">
+                                    <button type="submit" class="delete-button">Eliminar</button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <p class="text-gray-600 mt-8">No hay registros de ejercicios que coincidan con los filtros aplicados.</p>
+            <a href="{{ url_for('exercises.register_exercise') }}" class="inline-block mt-4 px-6 py-3 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700">Registrar un Nuevo Ejercicio</a>
+        {% endif %}
+    </div>
+{% endblock %}
