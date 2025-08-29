@@ -5,8 +5,8 @@ body {
     font-family: "Inter", sans-serif; /* Asegura que la fuente Inter esté aplicada */
     background-color: #f3f4f6;
     display: flex;
-    flex-direction: column;
-    justify-content: flex-start;
+    flex-direction: column; /* Para footer pegado abajo */
+    justify-content: flex-start; /* Alinear contenido al inicio */
     align-items: center;
     min-height: 100vh;
     margin: 0;
@@ -21,6 +21,21 @@ body {
     box-sizing: border-box;
 }
 
+/* Estilos para el encabezado de navegación */
+header {
+    width: 100%; /* Asegura que el header ocupe todo el ancho */
+    /* La clase bg-indigo-700 y p-4 ya están en el HTML */
+}
+
+header nav {
+    width: 100%; /* Asegura que la navegación dentro del header también ocupe todo el ancho */
+    max-width: 1200px; /* Limita el contenido interno para que no se extienda demasiado en pantallas muy grandes */
+    margin-left: auto; /* Centra el contenido de la navegación */
+    margin-right: auto;
+    padding: 0 1rem; /* Añade un padding horizontal para que el contenido no toque los bordes */
+    box-sizing: border-box;
+}
+
 /* Estilos de formularios e inputs */
 .form-input {
     width: 100%;
@@ -28,7 +43,7 @@ body {
     border: 1px solid #d1d5db;
     border-radius: 8px;
     font-size: 1rem;
-    box-sizing: border-box;
+    box-sizing: border-box; /* Incluye padding y borde en el ancho total */
 }
 
 .submit-button {
