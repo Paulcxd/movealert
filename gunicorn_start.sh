@@ -1,26 +1,33 @@
 #!/bin/bash
-NAME="MoveAlert"                              # Nombre de la aplicacion
-DIR=/home/paul/moveAlert                      # Directorio de tu proyecto
-FLASKDIR=/home/paul/moveAlert                 # Directorio donde esta app.py
-USER=paul                                     # Tu usuario de Raspberry Pi
-GROUP=paul                                    # Tu grupo de usuario de Raspberry Pi
-WORKERS=3                                     # Numero de workers (ajusta seg�n la RAM de tu Pi)
-# PUERTO=5001                                 # Puerto para Gunicorn (opcional si usas socket)
-# SOCKET=/tmp/gunicorn_movealert.sock         # Ruta al archivo socket (si usas Nginx/Apache)
-LOG_LEVEL=info                                # Nivel de log
 
-cd $FLASKDIR
-source venv/bin/activate
+# Configuración
+NAME="MoveAlert"
+BASE_DIR="/home/paul/moveAlert"
+VENV_PATH="$BASE_DIR/venv"
+USER="paul"
+GROUP="www-data"
+WORKERS=3
+LOG_LEVEL="info"
 
-# Eliminar socket viejo si existe (solo si usas Nginx/Apache)
-# rm -f $SOCKET
+echo "Iniciando $NAME..."
+echo "Directorio: $BASE_DIR"
 
-# Ejecutar Gunicorn
+# Cambiar al directorio
+cd "$BASE_DIR" || { echo "Error: No se pudo acceder a $BASE_DIR"; exit 1; }
+
+# Activar entorno virtual
+echo "Activando entorno virtual..."
+source "$VENV_PATH/bin/activate" || { echo "Error: No se pudo activar el entorno virtual"; exit 1; }
+
+# Verificar que gunicorn está disponible
+which gunicorn || { echo "Error: gunicorn no encontrado"; exit 1; }
+
+echo "Ejecutando gunicorn..."
 exec gunicorn app:app \
-    --name $NAME \
-    --workers $WORKERS \
-    --user=$USER --group=$GROUP \
-    --bind 0.0.0.0:5001 \
-    --log-level=$LOG_LEVEL \
+    --name "$NAME" \
+    --workers "$WORKERS" \
+    --user="$USER" \
+    --group="$GROUP" \
+    --bind "0.0.0.0:5001" \
+    --log-level="$LOG_LEVEL" \
     --log-file=-
-    # Si usas socket con Nginx/Apache, usa --bind unix:$SOCKET
