@@ -34,15 +34,15 @@
                     <i class="fas fa-times text-xl"></i>
                 </button>
                 {% if g.user %}
-                <li><a href="{{ url_for('dashboard.index') }}" class="hover:text-indigo-200 block py-2 lg:py-0">Dashboard</a></li>
-                <li><a href="{{ url_for('exercises.register_exercise') }}" class="hover:text-indigo-200 block py-2 lg:py-0">Registrar Ejercicio</a></li>
-                <li><a href="{{ url_for('exercises.history') }}" class="hover:text-indigo-200 block py-2 lg:py-0">Historial</a></li>
-                <li><a href="{{ url_for('stats.progress') }}" class="hover:text-indigo-200 block py-2 lg:py-0">Estadísticas</a></li>
-                <li><a href="{{ url_for('profile.settings') }}" class="hover:text-indigo-200 block py-2 lg:py-0">Perfil ({{ g.user.username }})</a></li>
-                <li><a href="{{ url_for('auth.logout') }}" class="hover:text-indigo-200 block py-2 lg:py-0">Cerrar Sesión</a></li>
+                <li><a href="{{ url_for('dashboard.index') }}" class="hover:text-indigo-200 block py-2 lg:py-0">🏅 Home</a></li>
+                <li><a href="{{ url_for('exercises.register_exercise') }}" class="hover:text-indigo-200 block py-2 lg:py-0">💪 Registrar Ejercicio</a></li>
+                <li><a href="{{ url_for('exercises.history') }}" class="hover:text-indigo-200 block py-2 lg:py-0">📝 Historial</a></li>
+                <li><a href="{{ url_for('stats.progress') }}" class="hover:text-indigo-200 block py-2 lg:py-0">📈 Estadísticas</a></li>
+                <li><a href="{{ url_for('profile.settings') }}" class="hover:text-indigo-200 block py-2 lg:py-0">👤 Perfil ({{ g.user.username }})</a></li>
+                <li><a href="{{ url_for('auth.logout') }}" class="hover:text-indigo-200 block py-2 lg:py-0">🚪 Cerrar Sesión</a></li>
                 {% else %}
-                <li><a href="{{ url_for('auth.register') }}" class="hover:text-indigo-200 block py-2 lg:py-0">Registrarse</a></li>
-                <li><a href="{{ url_for('auth.login') }}" class="hover:text-indigo-200 block py-2 lg:py-0">Iniciar Sesión</a></li>
+                <li><a href="{{ url_for('auth.register') }}" class="hover:text-indigo-200 block py-2 lg:py-0">📝 Registrarse</a></li>
+                <li><a href="{{ url_for('auth.login') }}" class="hover:text-indigo-200 block py-2 lg:py-0">🔐 Iniciar Sesión</a></li>
                 {% endif %}
             </ul>
         </nav>

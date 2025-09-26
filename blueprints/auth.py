@@ -1,6 +1,5 @@
 from flask import Blueprint, render_template, redirect, url_for, request, flash, session, g
-# ¡CORRECCIÓN AQUÍ! Importar verify_password
-from config import get_db_connection, hash_password, verify_password
+from config import get_db_connection, hash_password, verify_password #hashing !!!!
 import psycopg2
 from datetime import datetime
 import functools
