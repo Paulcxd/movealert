@@ -1,7 +1,7 @@
 #!/bin/bash
 NAME="MoveAlert"                              # Nombre de la aplicacion
-DIR=/home/paul/MoveAlert                      # Directorio de tu proyecto
-FLASKDIR=/home/paul/MoveAlert                 # Directorio donde esta app.py
+DIR=/home/paul/moveAlert                      # Directorio de tu proyecto
+FLASKDIR=/home/paul/moveAlert                 # Directorio donde esta app.py
 USER=paul                                     # Tu usuario de Raspberry Pi
 GROUP=paul                                    # Tu grupo de usuario de Raspberry Pi
 WORKERS=3                                     # Numero de workers (ajusta seg�n la RAM de tu Pi)
