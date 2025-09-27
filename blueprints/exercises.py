@@ -198,3 +198,125 @@ def delete_entry(exercise_type, entry_id):
         if cur: cur.close()
         if conn: conn.close()
     return redirect(url_for('exercises.history'))
+
+@exercises_bp.route('/history', methods=('GET',))
+@login_required
+def history():
+    user_id = g.user['id']
+    conn = None
+    cur = None
+    all_entries = []
+    
+    # Filtros
+    exercise_filter = request.args.get('exercise_type')
+    start_date = request.args.get('start_date')
+    end_date = request.args.get('end_date')
+
+    try:
+        conn = get_db_connection()
+        cur = conn.cursor()
+
+        # Obtener valores MET para cálculo
+        cur.execute("SELECT exercise_name, met_value FROM exercise_met_values;")
+        met_values_raw = cur.fetchall()
+        met_values = {name: value for name, value in met_values_raw}
+
+        # Sub-queries para cada tipo de ejercicio
+        queries = []
+        params = []
+
+        # Sentadillas
+        query_squats = "SELECT id, 'Sentadillas' as type, squats_count as value, timestamp, calories_burned FROM squat_entries WHERE user_id = %s"
+        params_squats = [user_id]
+        if exercise_filter and exercise_filter == 'Sentadillas':
+            if start_date: query_squats += " AND DATE(timestamp) >= %s"; params_squats.append(start_date)
+            if end_date: query_squats += " AND DATE(timestamp) <= %s"; params_squats.append(end_date)
+            queries.append(query_squats)
+            params.extend(params_squats)
+        elif not exercise_filter:
+            if start_date: query_squats += " AND DATE(timestamp) >= %s"; params_squats.append(start_date)
+            if end_date: query_squats += " AND DATE(timestamp) <= %s"; params_squats.append(end_date)
+            queries.append(query_squats)
+            params.extend(params_squats)
+
+        # Zancadas
+        query_lunges = "SELECT id, 'Zancadas' as type, lunges_count as value, timestamp, calories_burned FROM lunge_entries WHERE user_id = %s"
+        params_lunges = [user_id]
+        if exercise_filter and exercise_filter == 'Zancadas':
+            if start_date: query_lunges += " AND DATE(timestamp) >= %s"; params_lunges.append(start_date)
+            if end_date: query_lunges += " AND DATE(timestamp) <= %s"; params_lunges.append(end_date)
+            queries.append(query_lunges)
+            params.extend(params_lunges)
+        elif not exercise_filter:
+            if start_date: query_lunges += " AND DATE(timestamp) >= %s"; params_lunges.append(start_date)
+            if end_date: query_lunges += " AND DATE(timestamp) <= %s"; params_lunges.append(end_date)
+            queries.append(query_lunges)
+            params.extend(params_lunges)
+
+        # Flexiones
+        query_pushups = "SELECT id, 'Flexiones de brazos' as type, pushups_count as value, timestamp, calories_burned FROM pushup_entries WHERE user_id = %s"
+        params_pushups = [user_id]
+        if exercise_filter and exercise_filter == 'Flexiones de brazos':
+            if start_date: query_pushups += " AND DATE(timestamp) >= %s"; params_pushups.append(start_date)
+            if end_date: query_pushups += " AND DATE(timestamp) <= %s"; params_pushups.append(end_date)
+            queries.append(query_pushups)
+            params.extend(params_pushups)
+        elif not exercise_filter:
+            if start_date: query_pushups += " AND DATE(timestamp) >= %s"; params_pushups.append(start_date)
+            if end_date: query_pushups += " AND DATE(timestamp) <= %s"; params_pushups.append(end_date)
+            queries.append(query_pushups)
+            params.extend(params_pushups)
+
+        # Elevación de Talones
+        query_calf_raises = "SELECT id, 'Elevación de talones' as type, calf_raises_count as value, timestamp, calories_burned FROM calf_raise_entries WHERE user_id = %s"
+        params_calf_raises = [user_id]
+        if exercise_filter and exercise_filter == 'Elevación de talones':
+            if start_date: query_calf_raises += " AND DATE(timestamp) >= %s"; params_calf_raises.append(start_date)
+            if end_date: query_calf_raises += " AND DATE(timestamp) <= %s"; params_calf_raises.append(end_date)
+            queries.append(query_calf_raises)
+            params.extend(params_calf_raises)
+        elif not exercise_filter:
+            if start_date: query_calf_raises += " AND DATE(timestamp) >= %s"; params_calf_raises.append(start_date)
+            if end_date: query_calf_raises += " AND DATE(timestamp) <= %s"; params_calf_raises.append(end_date)
+            queries.append(query_calf_raises)
+            params.extend(params_calf_raises)
+
+        # Plancha
+        query_plank = "SELECT id, 'Plancha' as type, duration_seconds as value, timestamp, calories_burned FROM plank_entries WHERE user_id = %s"
+        params_plank = [user_id]
+        if exercise_filter and exercise_filter == 'Plancha':
+            if start_date: query_plank += " AND DATE(timestamp) >= %s"; params_plank.append(start_date)
+            if end_date: query_plank += " AND DATE(timestamp) <= %s"; params_plank.append(end_date)
+            queries.append(query_plank)
+            params.extend(params_plank)
+        elif not exercise_filter:
+            if start_date: query_plank += " AND DATE(timestamp) >= %s"; params_plank.append(start_date)
+            if end_date: query_plank += " AND DATE(timestamp) <= %s"; params_plank.append(end_date)
+            queries.append(query_plank)
+            params.extend(params_plank)
+
+        if queries:
+            full_query = " UNION ALL ".join(queries) + " ORDER BY timestamp DESC;"
+            cur.execute(full_query, tuple(params))
+            all_entries_raw = cur.fetchall()
+
+            for entry in all_entries_raw:
+                entry_id, exercise_type, value, timestamp, calories = entry
+                local_time = timestamp.astimezone(timezone.utc).astimezone(None)
+                all_entries.append({
+                    'id': entry_id,
+                    'type': exercise_type,
+                    'date': local_time.strftime('%Y-%m-%d'),
+                    'time': local_time.strftime('%H:%M:%S'),
+                    'value': value,
+                    'calories': calories if calories is not None else calculate_calories(exercise_type, value, g.user.get('weight_kg'), met_values)
+                })
+
+    except Exception as e:
+        flash(f'Error al cargar el historial de ejercicios: {e}', 'error')
+        print(f"Error loading exercise history: {e}")
+    finally:
+        if cur: cur.close()
+        if conn: conn.close()
+
+    return render_template('history.html', entries=all_entries, exercise_filter=exercise_filter, start_date=start_date, end_date=end_date)
