@@ -1,200 +1,436 @@
 /* Custom CSS for MoveAlert App */
 
 /* Ajustes generales para el cuerpo y contenedor principal */
+:root {
+    --primary-color: #4f46e5;
+    --primary-hover: #6366f1;
+    --error-color: #ef4444;
+    --error-bg: #fee2e2;
+    --success-color: #059669;
+    --success-bg: #d1fae5;
+    --gray-light: #f3f4f6;
+    --gray-border: #e5e7eb;
+    --text-dark: #1f2937;
+    --text-medium: #374151;
+    --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+    --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+}
+
+* {
+    box-sizing: border-box;
+}
+
 body {
-    font-family: "Inter", sans-serif; /* Asegura que la fuente Inter esté aplicada */
-    background-color: #f3f4f6;
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background-color: var(--gray-light);
     display: flex;
-    flex-direction: column; /* Para footer pegado abajo */
-    justify-content: flex-start; /* Alinear contenido al inicio */
-    align-items: center;
+    flex-direction: column;
     min-height: 100vh;
     margin: 0;
     padding: 0;
-    box-sizing: border-box;
+    line-height: 1.6;
+    color: var(--text-dark);
 }
 
+/* Contenedor principal */
 .container {
     max-width: 1200px;
     width: 95%;
-    padding: 30px;
-    box-sizing: border-box;
+    margin: 0 auto;
+    padding: 2rem 1rem;
+    flex: 1;
 }
 
-/* Estilos para el encabezado de navegación */
+/* Header y navegación */
 header {
-    width: 100%; /* Asegura que el header ocupe todo el ancho */
-    /* La clase bg-indigo-700 y p-4 ya están en el HTML */
+    background-color: #4f46e5;
+    width: 100%;
+    box-shadow: var(--shadow);
 }
 
 header nav {
-    width: 100%; /* Asegura que la navegación dentro del header también ocupe todo el ancho */
-    max-width: 1200px; /* Limita el contenido interno para que no se extienda demasiado en pantallas muy grandes */
-    margin-left: auto; /* Centra el contenido de la navegación */
-    margin-right: auto;
-    padding: 0 1rem; /* Añade un padding horizontal para que el contenido no toque los bordes */
-    box-sizing: border-box;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 1rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    height: 64px;
+}
+
+.nav-brand {
+    font-size: 1.5rem;
+    font-weight: bold;
+    color: white;
+    text-decoration: none;
+}
+
+.nav-menu {
+    display: flex;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    gap: 2rem;
+}
+
+.nav-menu a {
+    color: white;
+    text-decoration: none;
+    padding: 0.5rem 1rem;
+    border-radius: 6px;
+    transition: background-color 0.3s ease;
+}
+
+.nav-menu a:hover {
+    background-color: rgba(255, 255, 255, 0.1);
 }
 
 /* Estilos de formularios e inputs */
+.form-group {
+    margin-bottom: 1.5rem;
+}
+
+.form-label {
+    display: block;
+    margin-bottom: 0.5rem;
+    font-weight: 600;
+    color: var(--text-medium);
+}
+
 .form-input {
     width: 100%;
-    padding: 10px;
-    border: 1px solid #d1d5db;
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--gray-border);
     border-radius: 8px;
     font-size: 1rem;
-    box-sizing: border-box; /* Incluye padding y borde en el ancho total */
+    transition: border-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+.form-input:focus {
+    outline: none;
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
 }
 
 .submit-button {
-    background-color: #4f46e5;
+    background-color: var(--primary-color);
     color: white;
-    padding: 12px 25px;
+    padding: 0.75rem 2rem;
     border-radius: 10px;
     font-size: 1.1rem;
-    font-weight: bold;
+    font-weight: 600;
     cursor: pointer;
-    transition: background-color 0.3s ease;
+    transition: all 0.3s ease;
     border: none;
-    box-sizing: border-box;
+    display: inline-block;
+    text-align: center;
+    text-decoration: none;
 }
+
 .submit-button:hover {
-    background-color: #6366f1;
+    background-color: var(--primary-hover);
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-lg);
+}
+
+.submit-button:active {
+    transform: translateY(0);
 }
 
 /* Estilos para mensajes flash */
-.flash-message {
-    padding: 10px;
-    margin-bottom: 15px;
-    border-radius: 8px;
-    text-align: center;
-    font-weight: 500;
-}
-.flash-message.error {
-    background-color: #fee2e2;
-    color: #ef4444;
-    border: 1px solid #fca5a5;
-}
-.flash-message.success {
-    background-color: #d1fae5;
-    color: #059669;
-    border: 1px solid #6ee7b7;
+.flash-messages {
+    margin-bottom: 1.5rem;
 }
 
-/* Estilos de tabla */
+.flash-message {
+    padding: 1rem;
+    margin-bottom: 0.5rem;
+    border-radius: 8px;
+    font-weight: 500;
+    border-left: 4px solid;
+}
+
+.flash-message.error {
+    background-color: var(--error-bg);
+    color: var(--error-color);
+    border-left-color: var(--error-color);
+}
+
+.flash-message.success {
+    background-color: var(--success-bg);
+    color: var(--success-color);
+    border-left-color: var(--success-color);
+}
+
+/* Estilos de tabla mejorados */
 .table-container {
-    margin-top: 25px;
+    margin-top: 2rem;
     max-height: 400px;
     overflow-y: auto;
-    border: 1px solid #e5e7eb;
-    border-radius: 8px;
+    border: 1px solid var(--gray-border);
+    border-radius: 12px;
+    background: white;
+    box-shadow: var(--shadow);
 }
-.squat-table {
+
+.data-table {
     width: 100%;
     border-collapse: collapse;
     font-size: 0.95rem;
 }
-.squat-table th, .squat-table td {
-    padding: 12px 15px;
-    text-align: left;
-    border-bottom: 1px solid #e5e7eb;
-}
-.squat-table th {
-    background-color: #f9fafb;
+
+.data-table th {
+    background-color: #f8fafc;
     font-weight: 600;
-    color: #374151;
+    color: var(--text-medium);
     position: sticky;
     top: 0;
-    z-index: 1;
-}
-.squat-table tbody tr:hover {
-    background-color: #f3f4f6;
+    z-index: 10;
+    padding: 1rem;
+    text-align: left;
+    border-bottom: 2px solid var(--gray-border);
 }
 
-/* Botón de eliminación */
+.data-table td {
+    padding: 1rem;
+    border-bottom: 1px solid var(--gray-border);
+}
+
+.data-table tbody tr:hover {
+    background-color: #f8fafc;
+}
+
+.data-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+/* Badges y etiquetas */
+.badge {
+    display: inline-block;
+    padding: 0.25rem 0.75rem;
+    border-radius: 9999px;
+    font-size: 0.875rem;
+    font-weight: 500;
+}
+
+.badge-primary {
+    background-color: #dbeafe;
+    color: #1e40af;
+}
+
+.badge-success {
+    background-color: var(--success-bg);
+    color: var(--success-color);
+}
+
+/* Botones de acción */
 .delete-button {
-    background-color: #ef4444;
+    background-color: var(--error-color);
     color: white;
-    padding: 6px 12px;
+    padding: 0.5rem 1rem;
     border-radius: 6px;
-    font-size: 0.85rem;
+    font-size: 0.875rem;
     cursor: pointer;
-    transition: background-color 0.3s ease;
+    transition: all 0.3s ease;
     border: none;
 }
+
 .delete-button:hover {
     background-color: #dc2626;
+    transform: translateY(-1px);
 }
 
-/* Estilos para secciones de ejercicio/dashboard (si los usas) */
-.exercise-section {
-    background-color: #f9fafb;
-    border: 1px solid #e5e7eb;
-    border-radius: 10px;
-    padding: 25px;
-    margin-bottom: 25px;
-    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+.button-group {
+    display: flex;
+    gap: 1rem;
+    flex-wrap: wrap;
 }
-.exercise-section h2 {
-    color: #1f2937;
-    margin-bottom: 20px;
-    font-size: 1.8rem;
+
+/* Cards y secciones */
+.card {
+    background: white;
+    border-radius: 12px;
+    padding: 1.5rem;
+    box-shadow: var(--shadow);
+    margin-bottom: 1.5rem;
+}
+
+.card-header {
+    margin-bottom: 1rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--gray-border);
+}
+
+.card-title {
+    font-size: 1.5rem;
     font-weight: 700;
-}
-.exercise-section h3 {
-    color: #374151;
-    margin-top: 25px;
-    margin-bottom: 15px;
-    font-size: 1.3rem;
-    font-weight: 600;
+    color: var(--text-dark);
+    margin: 0;
 }
 
-/* Media queries para responsividad en secciones */
+/* Progress bars */
+.progress-bar {
+    background-color: #e5e7eb;
+    border-radius: 9999px;
+    height: 0.5rem;
+    overflow: hidden;
+}
+
+.progress-fill {
+    height: 100%;
+    border-radius: 9999px;
+    transition: width 0.3s ease;
+}
+
+/* Grid para dashboard */
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 1.5rem;
+    margin: 2rem 0;
+}
+
+.stat-card {
+    background: white;
+    padding: 1.5rem;
+    border-radius: 12px;
+    box-shadow: var(--shadow);
+    text-align: center;
+}
+
+.stat-value {
+    font-size: 2.5rem;
+    font-weight: bold;
+    margin: 0.5rem 0;
+}
+
+.stat-label {
+    color: var(--text-medium);
+    font-size: 0.875rem;
+}
+
+/* Utilidades */
+.text-center { text-align: center; }
+.mt-4 { margin-top: 1rem; }
+.mb-4 { margin-bottom: 1rem; }
+.p-4 { padding: 1rem; }
+
+/* Efectos hover */
+.hover-scale {
+    transition: transform 0.3s ease;
+}
+
+.hover-scale:hover {
+    transform: scale(1.02);
+}
+
+/* Media queries mejoradas */
 @media (max-width: 768px) {
     .container {
-        padding: 15px;
+        padding: 1rem;
         width: 100%;
     }
-    .submit-button, .form-input {
-        padding: 10px 20px;
-        font-size: 1rem;
+    
+    header nav {
+        flex-direction: column;
+        height: auto;
+        padding: 1rem;
     }
-    .squat-table th, .squat-table td {
-        padding: 8px 10px;
-        font-size: 0.8rem;
-    }
-    .delete-button {
-        padding: 4px 8px;
-        font-size: 0.75rem;
-    }
-    /* Estilos para el menú de navegación móvil */
-    #main-menu {
-        flex-direction: column; /* Apila los elementos verticalmente */
-        align-items: center; /* Centra los elementos */
-        justify-content: center; /* Centra el contenido verticalmente */
-        position: fixed; /* Fija el menú en la pantalla */
-        top: 0;
-        left: 0;
+    
+    .nav-menu {
+        flex-direction: column;
+        gap: 0.5rem;
         width: 100%;
-        height: 100%;
-        background-color: rgba(67, 56, 202, 0.95); /* Fondo oscuro semitransparente */
-        z-index: 1000; /* Asegura que el menú esté por encima de todo */
-        padding: 20px;
-        box-sizing: border-box;
+        margin-top: 1rem;
     }
-    #main-menu li {
-        margin: 10px 0; /* Espaciado entre elementos del menú */
-    }
-    #main-menu a {
-        font-size: 1.5rem; /* Aumenta el tamaño de fuente para mejor toque */
-        padding: 10px 20px;
+    
+    .nav-menu a {
         display: block;
-        width: fit-content; /* Ajusta el ancho al contenido */
-        margin: 0 auto; /* Centra los enlaces */
-        border-radius: 8px;
-        transition: background-color 0.2s ease;
+        text-align: center;
+        padding: 0.75rem;
     }
-    #main-menu a:hover {
-        background-color: rgba(255, 255, 255, 0.1);
+    
+    .stats-grid {
+        grid-template-columns: 1fr;
+        gap: 1rem;
     }
+    
+    .data-table {
+        font-size: 0.875rem;
+    }
+    
+    .data-table th,
+    .data-table td {
+        padding: 0.75rem 0.5rem;
+    }
+    
+    .button-group {
+        flex-direction: column;
+    }
+    
+    .submit-button {
+        width: 100%;
+        margin-bottom: 0.5rem;
+    }
+    
+    /* Menú móvil mejorado */
+    .mobile-menu-button {
+        display: block;
+        background: none;
+        border: none;
+        color: white;
+        font-size: 1.5rem;
+        cursor: pointer;
+    }
+    
+    .nav-menu {
+        display: none;
+    }
+    
+    .nav-menu.active {
+        display: flex;
+    }
+}
+
+@media (max-width: 480px) {
+    .card {
+        padding: 1rem;
+    }
+    
+    .stat-value {
+        font-size: 2rem;
+    }
+    
+    .table-container {
+        max-height: 300px;
+    }
+}
+
+/* Animaciones suaves */
+.fade-in {
+    animation: fadeIn 0.5s ease-in;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+/* Scrollbar personalizado */
+.table-container::-webkit-scrollbar {
+    width: 6px;
+}
+
+.table-container::-webkit-scrollbar-track {
+    background: #f1f1f1;
+    border-radius: 3px;
+}
+
+.table-container::-webkit-scrollbar-thumb {
+    background: #c1c1c1;
+    border-radius: 3px;
+}
+
+.table-container::-webkit-scrollbar-thumb:hover {
+    background: #a8a8a8;
 }
