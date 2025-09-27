@@ -27,7 +27,7 @@
             <button type="submit" class="submit-button w-full mt-6">Guardar Ejercicio</button>
         </form>
 
-        {# --- NUEVO: Sección de información sobre factores de tiempo --- #}
+        {# --- Sección de información sobre factores de tiempo --- #}
         <div class="mt-8 pt-6 border-t border-gray-200 text-sm text-gray-600">
             <h3 class="text-md font-semibold text-gray-700 mb-2">Factores de Tiempo para Cálculo de Calorías (Estimado):</h3>
             <ul class="list-disc list-inside text-left mx-auto max-w-xs">
@@ -41,7 +41,8 @@
             </ul>
             <p class="mt-2 text-xs">Estos son valores estimados y pueden ser ajustados en el código de la aplicación para mayor precisión.</p>
         </div>
-        {# --- FIN: Sección de información --- #}
-
     </div>
+
+    {# Incluir el JavaScript específico para ejercicios #}
+    <script src="{{ url_for('static', filename='js/exercises.js') }}"></script>
 {% endblock %}
