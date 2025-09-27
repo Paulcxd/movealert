@@ -61,7 +61,20 @@ def register_exercise():
         conn = get_db_connection()
         cur = conn.cursor()
         cur.execute("SELECT exercise_name FROM exercise_met_values ORDER BY exercise_name")
-        exercise_types = [row[0] for row in cur.fetchall()]
+        exercise_types_raw = [row[0] for row in cur.fetchall()]
+
+        # Mapeo de emojis
+        emoji_map = {
+            'Sentadillas': '💪 Sentadillas',
+            'Zancadas': '🦵 Zancadas', 
+            'Flexiones de brazos': '🏋️‍♂️ Flexiones de brazos',
+            'Elevación de talones': '👣 Elevación de talones',
+        'Plancha': '⏱️ Plancha'
+        }
+
+        exercise_types = [emoji_map.get(exercise, exercise) for exercise in exercise_types_raw]
+
+
     except Exception as e:
         flash(f'Error al cargar tipos de ejercicio: {e}', 'error')
         print(f"Error loading exercise types: {e}")
@@ -101,7 +114,7 @@ def register_exercise():
 
                 calories = calculate_calories(exercise_type, value, user_weight_kg, met_values_dict)
 
-                if exercise_type == 'Sentadillassss':
+                if exercise_type == 'Sentadillas':
                     cur.execute("INSERT INTO squat_entries (user_id, squats_count, calories_burned) VALUES (%s, %s, %s)", (user_id, value, calories))
                 elif exercise_type == 'Zancadas':
                     cur.execute("INSERT INTO lunge_entries (user_id, lunges_count, calories_burned) VALUES (%s, %s, %s)", (user_id, value, calories))
