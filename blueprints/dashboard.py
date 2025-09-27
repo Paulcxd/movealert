@@ -6,6 +6,16 @@ from datetime import datetime, timedelta, timezone
 
 dashboard_bp = Blueprint('dashboard', __name__, template_folder='../templates/dashboard')
 
+# Agregar filtro personalizado para clamp
+@dashboard_bp.app_template_filter('clamp')
+def clamp_filter(value, min_val=0, max_val=100):
+    """Limita un valor entre un mínimo y máximo"""
+    try:
+        value = float(value)
+        return max(float(min_val), min(value, float(max_val)))
+    except (ValueError, TypeError):
+        return min_val
+
 @dashboard_bp.route('/')
 @login_required
 def index():

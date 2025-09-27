@@ -38,13 +38,15 @@
                 </div>
             </div>
             {# Barra de progreso #}
+            {% set raw_calories_pct = (daily_stats.calories_burned_today / daily_goals.goal_calories_burned * 100) %}
+            {% set calories_pct = raw_calories_pct if raw_calories_pct <= 100 else 100 %}
             <div class="mt-4 bg-white bg-opacity-30 rounded-full h-3">
                 <div class="bg-white h-3 rounded-full transition-all" 
-                     style="width: {{ (daily_stats.calories_burned_today / daily_goals.goal_calories_burned * 100) | min(100) }}%">
+                     style="width: {{ calories_pct | round(1) }}%">
                 </div>
             </div>
             <p class="text-right text-sm mt-1 opacity-90">
-                {{ ((daily_stats.calories_burned_today / daily_goals.goal_calories_burned) * 100) | round(1) }}% completado
+                {{ calories_pct | round(1) }}% completado
             </p>
         </div>
     </div>
@@ -53,6 +55,8 @@
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 mb-10">
         {# Macro para generar tarjetas de ejercicio #}
         {% macro exercise_card(exercise_name, current_value, goal_value, unit, icon) %}
+        {% set raw_exercise_pct = (current_value / goal_value * 100) %}
+        {% set exercise_pct = raw_exercise_pct if raw_exercise_pct <= 100 else 100 %}
         <div class="p-5 rounded-xl shadow-md hover-scale 
                    {% if current_value >= goal_value %}bg-green-50 border-2 border-green-200{% else %}bg-gray-50 border-2 border-gray-200{% endif %}">
             <div class="flex items-center justify-between mb-3">
@@ -64,11 +68,11 @@
             </p>
             <div class="bg-gray-200 rounded-full h-2.5 mb-2">
                 <div class="{% if current_value >= goal_value %}bg-green-500{% else %}bg-blue-500{% endif %} h-2.5 rounded-full transition-all" 
-                     style="width: {{ (current_value / goal_value * 100) | min(100) }}%">
+                     style="width: {{ exercise_pct | round(1) }}%">
                 </div>
             </div>
             <div class="flex justify-between text-sm text-gray-600">
-                <span>{{ ((current_value / goal_value * 100) | min(100) | round(1)) }}%</span>
+                <span>{{ exercise_pct | round(1) }}%</span>
                 {% if current_value >= goal_value %}
                     <span class="text-green-600 font-semibold">✅ Completado</span>
                 {% else %}
@@ -97,7 +101,8 @@
         <h4 class="text-xl font-semibold text-gray-800 mb-4">📊 Resumen de Progreso</h4>
         <div class="grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
             <div class="bg-white p-4 rounded-lg shadow-sm">
-                <p class="text-2xl font-bold text-indigo-600">{{ ((daily_stats.calories_burned_today / daily_goals.goal_calories_burned) * 100) | round(1) }}%</p>
+                {% set calories_summary_pct = (daily_stats.calories_burned_today / daily_goals.goal_calories_burned * 100) %}
+                <p class="text-2xl font-bold text-indigo-600">{{ (calories_summary_pct if calories_summary_pct <= 100 else 100) | round(1) }}%</p>
                 <p class="text-sm text-gray-600">Calorías</p>
             </div>
             <div class="bg-white p-4 rounded-lg shadow-sm">
