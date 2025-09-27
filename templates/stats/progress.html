@@ -3,276 +3,541 @@
 {% block title %}Estadísticas y Progreso - MoveAlert{% endblock %}
 
 {% block head %}
-    <!-- Incluir Tailwind CSS y fuente Inter -->
+    <!-- Incluir la CDN de Chart.js (Necesario para los gráficos) -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Incluir Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <style>
-        /* Fuente Inter */
-        body { font-family: 'Inter', sans-serif; }
-        /* Asegurar que el cuerpo tenga el fondo correcto, asumiendo que base.html permite el fondo */
-        .bg-page { background-color: #f9fafb; } 
-    </style>
+    <style>
+        /* Definición de estilos base para las tarjetas */
+        .card {
+            @apply bg-white p-6 rounded-2xl shadow-xl border border-gray-100 transition-all duration-300 hover:shadow-2xl hover:border-blue-200;
+        }
+
+        .card-header {
+            @apply mb-5 pb-3 border-b border-gray-100;
+        }
+
+        .card-title {
+            @apply text-xl font-bold text-gray-800;
+        }
+
+        .submit-button {
+            @apply inline-flex items-center justify-center px-6 py-3 border border-transparent text-base font-medium rounded-xl text-white shadow-lg transition-all duration-300 transform active:scale-95;
+        }
+
+        .hover-scale {
+            transition: all 0.3s ease;
+        }
+        .hover-scale:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+        body { font-family: 'Inter', sans-serif; }
+    </style>
 {% endblock %}
 
 {% block content %}
-    <div id="app" class="max-w-4xl mx-auto p-4 sm:p-8 bg-page min-h-screen">
-        <header class="mb-8">
-            <h1 class="text-4xl font-extrabold text-indigo-800 mb-2">Mi Distribución de Entrenamiento</h1>
-            <p class="text-gray-600">Visualización del volumen total de los 11 ejercicios registrados.</p>
-        </header>
+<div class="bg-gray-50 p-4 sm:p-6 lg:p-8 rounded-xl shadow-2xl animate-fade-in-up">
+    
+    <!-- Header con información de zona horaria -->
+    <div class="mb-6 p-4 bg-indigo-50 rounded-xl shadow-inner">
+        <p class="text-sm text-indigo-700 font-medium flex items-center">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.727A8 8 0 0115.343 4.25c-5.04 0-9.157 3.515-9.157 8.5V14a2 2 0 002 2h4a2 2 0 012 2v2m-6-6h.01M5 19h14a2 2 0 002-2v-3a2 2 0 00-2-2h-3l-2.5-3.5-3.5 3.5-2 2H5a2 2 0 00-2 2v3a2 2 0 002 2z" />
+            </svg>
+            <span class="hidden sm:inline">📍 Zona horaria: Quito (GMT-5) |</span>
+            Hoy: <strong class="ml-1">{{ hoy_quito.strftime('%d/%m/%Y') if hoy_quito else 'N/A' }}</strong> |
+            Ayer: <strong class="ml-1">{{ ayer_quito.strftime('%d/%m/%Y') if ayer_quito else 'N/A' }}</strong>
+        </p>
+    </div>
 
-        <div id="loader" class="flex justify-center items-center h-48">
-            <div class="animate-spin rounded-full h-12 w-12 border-b-4 border-indigo-500"></div>
-            <p class="ml-4 text-indigo-600 font-medium">Cargando datos de entrenamiento...</p>
-        </div>
+    <!-- Header con resumen general y totales -->
+    <div class="flex flex-col xl:flex-row justify-between items-start xl:items-end mb-10 pb-6 border-b border-gray-200">
+        <div class="mb-6 xl:mb-0">
+            <h1 class="text-4xl font-extrabold text-gray-900 mb-2">📈 Estadísticas de Progreso</h1>
+            <p class="text-gray-600 text-lg">Un resumen visual de tu compromiso y evolución en MoveAlert.</p>
+        </div>
+        
+        <!-- Tarjeta de Total de Calorías (Highlight) -->
+        {% set total_calories = lifetime_totals.total_calories | default(0) %}
+        <div class="w-full xl:w-auto bg-gradient-to-br from-indigo-600 to-purple-700 text-white p-6 rounded-2xl shadow-2xl transform rotate-1 hover:rotate-0 transition-all duration-500">
+            <p class="text-sm font-semibold opacity-90 mb-1">Total de Calorías Quemadas</p>
+            <p class="text-5xl font-extrabold flex items-baseline">
+                {{ "{:,.0f}".format(total_calories) }}
+                <span class="text-2xl ml-2 font-light">Kcal</span>
+            </p>
+            <p class="text-xs mt-1 opacity-80">
+                ¡Has quemado el equivalente a <strong class="font-bold">{{ (total_calories / 7700)|round(1) }} kg de grasa</strong>!
+            </p>
+        </div>
+    </div>
 
-        <div id="distribution-container" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6 hidden">
-            <!-- Los resultados de los ejercicios se renderizarán aquí -->
-        </div>
+    <!-- Tarjetas de estadísticas principales (11 Ejercicios) -->
+    <!-- Usamos grid-cols-2/4/5 para asegurar el ajuste de las 11 tarjetas -->
+    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-6 mb-10">
+        {% macro stat_card(title, value, unit, icon, color) %}
+        <div class="bg-white p-5 rounded-xl shadow-lg hover-scale border-l-4 border-{{ color }}-500">
+            <div class="flex justify-between items-start mb-2">
+                <h3 class="text-sm font-semibold text-{{ color }}-700 uppercase tracking-wider">{{ title }}</h3>
+                <span class="text-2xl">{{ icon }}</span>
+            </div>
+            <p class="text-3xl font-extrabold text-{{ color }}-800">
+                {% if value is number and value >= 1000 %}
+                {{ "{:,.0f}".format(value) }}
+                {% else %}
+                {{ value | default(0) }}
+                {% endif %}
+                {% if unit %}<span class="text-lg font-normal text-{{ color }}-600 ml-1">{{ unit }}</span>{% endif %}
+            </p>
+        </div>
+        {% endmacro %}
 
-        <div id="auth-status" class="mt-8 text-sm text-center p-4 bg-white shadow-md rounded-lg hidden"></div>
-        <div id="error-message" class="mt-8 text-red-600 font-semibold p-4 bg-red-100 rounded-lg hidden"></div>
-    </div>
-
-    <!-- Firebase SDKs y lógica JS -->
-    <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, collection, doc, onSnapshot, setDoc, query, orderBy, limit, setLogLevel } from "https.www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
-
-        // Establecer el nivel de registro (útil para la depuración)
-        setLogLevel('debug');
-
-        // --- Configuración e Inicialización de Firebase (MANDATORIO) ---
-        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
-        let firebaseConfig = {};
-        try {
-            // Manejo de la configuración de Firebase
-            firebaseConfig = JSON.parse(typeof __firebase_config !== 'undefined' ? __firebase_config : '{}');
-        } catch (e) {
-            console.error("Error al parsear __firebase_config:", e);
-        }
-
-        const app = initializeApp(firebaseConfig);
-        const db = getFirestore(app);
-        const auth = getAuth(app);
+        {{ stat_card('Sentadillas', lifetime_totals.total_squats | default(0), '', '🦵', 'blue') }}
+        {{ stat_card('Zancadas', lifetime_totals.total_lunges | default(0), '', '🚶', 'green') }}
+        {{ stat_card('Flexiones', lifetime_totals.total_pushups | default(0), '', '🏋️', 'red') }}
+        {{ stat_card('Plancha', (lifetime_totals.total_plank_duration | default(0)) // 60, 'min', '⏱️', 'purple') }}
+        {{ stat_card('Elevación Talones', lifetime_totals.total_calf_raises | default(0), '', '👣', 'orange') }}
         
-        let userId = null;
-        let isAuthReady = false;
+        <!-- Ejercicios 6 al 11 añadidos -->
+        {{ stat_card('Remo Inclinado', lifetime_totals.total_bent_over_row | default(0), '', '💪', 'teal') }}
+        {{ stat_card('Curl de Bíceps', lifetime_totals.total_bicep_curl | default(0), '', ' biceps', 'yellow') }}
+        {{ stat_card('Press Militar', lifetime_totals.total_military_press | default(0), '', '🦾', 'cyan') }}
+        {{ stat_card('E. Inverso', lifetime_totals.total_reverse_crunch | default(0), '', '🤸', 'lime') }}
+        {{ stat_card('Abdominales', lifetime_totals.total_sit_up | default(0), '', ' Bauch', 'rose') }}
+        {{ stat_card('E. Tríceps', lifetime_totals.total_tricep_extension | default(0), '', ' triceps', 'fuchsia') }}
+    </div>
 
-        // Función de autenticación
-        async function authenticate() {
-            try {
-                const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
-                if (initialAuthToken) {
-                    await signInWithCustomToken(auth, initialAuthToken);
-                } else {
-                    await signInAnonymously(auth);
-                }
-            } catch (error) {
-                console.error("Error en la autenticación de Firebase:", error);
-                document.getElementById('error-message').textContent = `Error de autenticación: ${error.message}`;
-                document.getElementById('error-message').classList.remove('hidden');
-            }
-        }
+    <!-- Fila secundaria (Días Activos / Ejercicios Totales) -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-12">
+        {% set total_exercises = (
+            (lifetime_totals.total_squats | default(0)) + 
+            (lifetime_totals.total_lunges | default(0)) + 
+            (lifetime_totals.total_pushups | default(0)) + 
+            (lifetime_totals.total_calf_raises | default(0)) + 
+            (lifetime_totals.total_bent_over_row | default(0)) + 
+            (lifetime_totals.total_bicep_curl | default(0)) + 
+            (lifetime_totals.total_military_press | default(0)) + 
+            (lifetime_totals.total_reverse_crunch | default(0)) + 
+            (lifetime_totals.total_sit_up | default(0)) + 
+            (lifetime_totals.total_tricep_extension | default(0)) + 
+            ((lifetime_totals.total_plank_duration | default(0)) // 60) 
+        ) %}
+        
+        <div class="bg-pink-50 p-6 rounded-xl shadow-lg hover-scale border-l-4 border-pink-500">
+            <h3 class="text-sm font-semibold text-pink-700 uppercase tracking-wider mb-2">Días Activos</h3>
+            <p class="text-4xl font-extrabold text-pink-800 flex items-baseline">
+                <!-- Se asume que active_days es calculado correctamente en el backend -->
+                {{ lifetime_totals.active_days | default(0) }}
+                <span class="text-xl font-normal text-pink-600 ml-2">días</span>
+            </p>
+        </div>
 
-        onAuthStateChanged(auth, (user) => {
-            if (user) {
-                userId = user.uid;
-                document.getElementById('auth-status').textContent = `Usuario autenticado (ID: ${userId}).`;
-                document.getElementById('auth-status').classList.remove('hidden');
-                isAuthReady = true;
-                // Una vez autenticado, podemos empezar a cargar los datos
-                loadAndDisplayDistribution();
-            } else {
-                // Generar un UUID si el token inicial falla o no existe, para usar en la ruta de datos.
-                userId = crypto.randomUUID(); 
-                document.getElementById('auth-status').textContent = `Iniciando sesión anónima o esperando autenticación...`;
-                document.getElementById('auth-status').classList.remove('hidden');
-                // Intentar autenticar si no hay usuario
-                authenticate();
-            }
-        });
-        // --- Fin de Configuración de Firebase ---
-
-        const distributionContainer = document.getElementById('distribution-container');
-        const loader = document.getElementById('loader');
-
-        // Función para renderizar el mensaje de error
-        function displayError(message) {
-            loader.classList.add('hidden');
-            document.getElementById('error-message').textContent = message;
-            document.getElementById('error-message').classList.remove('hidden');
-        }
-        
-        // Función SIMULADA para obtener datos de los 11 ejercicios de Firestore
-        async function getExerciseData() {
-            if (!isAuthReady || !db) {
-                console.log("Esperando que la autenticación esté lista...");
-                return null;
-            }
-
-            try {
-                // Definir la ruta base para las colecciones (usando la ruta privada por defecto)
-                const baseCollectionPath = `/artifacts/${appId}/users/${userId}`;
-
-                // Función auxiliar para obtener y sumar repeticiones/duraciones (usando onSnapshot para tiempo real)
-                const fetchAndSumData = (exerciseCollectionName, dataType = 'reps') => {
-                    return new Promise((resolve) => {
-                        const collectionRef = collection(db, `${baseCollectionPath}/${exerciseCollectionName}`);
-                        const q = query(collectionRef, limit(5)); // Limitar solo para simulación.
-
-                        // onSnapshot para escuchar cambios en tiempo real
-                        const unsubscribe = onSnapshot(q, (snapshot) => {
-                            let totalValue = 0;
-                            snapshot.docs.forEach(doc => {
-                                const data = doc.data();
-                                if (dataType === 'reps') {
-                                    const reps = data.repetitions || data.reps || 0;
-                                    totalValue += reps;
-                                } else if (dataType === 'duration') {
-                                    const seconds = data.duration_seconds || 0;
-                                    totalValue += seconds;
-                                }
-                            });
-                            
-                            if (snapshot.empty) {
-                                // Simular datos si la colección está vacía (para que el gráfico no esté vacío)
-                                const mockValue = dataType === 'reps' 
-                                    ? Math.floor(Math.random() * 500) + 100 // Repeticiones
-                                    : Math.floor(Math.random() * 600) + 120; // Duración en segundos
-                                resolve(mockValue);
-                            } else {
-                                resolve(totalValue);
-                            }
-                            unsubscribe(); // Desuscribir después de la primera carga simulada
-                        }, (error) => {
-                            console.error(`Error fetching ${exerciseCollectionName}:`, error);
-                            const mockErrorValue = dataType === 'reps' ? 100 : 100; 
-                            resolve(mockErrorValue); 
-                        });
-                    });
-                };
-
-                // Promesas para obtener los datos de los 11 ejercicios
-                const [
-                    squats, lunges, pushups, calfRaises, 
-                    plank, bentOverRow, bicepCurl, militaryPress, 
-                    reverseCrunch, sitUp, tricepExtension
-                ] = await Promise.all([
-                    fetchAndSumData('squat_entries', 'reps'),
-                    fetchAndSumData('lunge_entries', 'reps'),
-                    fetchAndSumData('pushup_entries', 'reps'),
-                    fetchAndSumData('calf_raise_entries', 'reps'),
-                    fetchAndSumData('plank_entries', 'duration'), // Duración en segundos
-                    fetchAndSumData('bent_over_row_entries', 'reps'),
-                    fetchAndSumData('bicep_curl_entries', 'reps'),
-                    fetchAndSumData('military_press_entries', 'reps'),
-                    fetchAndSumData('reverse_crunch_entries', 'reps'),
-                    fetchAndSumData('sit_up_entries', 'reps'),
-                    fetchAndSumData('tricep_extension_entries', 'reps')
-                ]);
-
-                // Asignar los resultados
-                const totalSquats = squats;
-                const totalLunges = lunges;
-                const totalPushups = pushups;
-                const totalCalfRaises = calfRaises;
-                const totalPlankDuration = plank; // Segundos
-                const totalBentOverRow = bentOverRow;
-                const totalBicepCurl = bicepCurl;
-                const totalMilitaryPress = militaryPress;
-                const totalReverseCrunch = reverseCrunch;
-                const totalSitUp = sitUp;
-                const totalTricepExtension = tricepExtension;
+        <div class="bg-teal-50 p-6 rounded-xl shadow-lg hover-scale border-l-4 border-teal-500">
+            <h3 class="text-sm font-semibold text-teal-700 uppercase tracking-wider mb-2">Total de Ejercicios Contados</h3>
+            <p class="text-4xl font-extrabold text-teal-800 flex items-baseline">
+                {{ "{:,.0f}".format(total_exercises) }}
+                <span class="text-xl font-normal text-teal-600 ml-2">repeticiones/minutos</span>
+            </p>
+        </div>
+    </div>
 
 
-                // --- Objeto de Distribución con los 11 ejercicios ---
-                const exerciseDistribution = {
-                    'Sentadillas (Reps)': totalSquats,
-                    'Zancadas (Reps)': totalLunges,
-                    'Flexiones (Reps)': totalPushups,
-                    'Elevación de Talones (Reps)': totalCalfRaises,
-                    // Convertir segundos a minutos (redondeado)
-                    'Plancha (Min)': Math.round(totalPlankDuration / 60), 
-                    'Remo Inclinado (Reps)': totalBentOverRow,
-                    'Curl de Bíceps (Reps)': totalBicepCurl,
-                    'Press Militar (Reps)': totalMilitaryPress,
-                    'Encogimiento Inverso (Reps)': totalReverseCrunch,
-                    'Abdominales (Reps)': totalSitUp,
-                    'Extensión de Tríceps (Reps)': totalTricepExtension
-                };
-                
-                return exerciseDistribution;
+    <!-- Comparaciones interactivas (Hoy vs Ayer y Semana) -->
+    <div class="grid grid-cols-1 xl:grid-cols-2 gap-8 mb-10">
+        <!-- Comparación Hoy vs Ayer -->
+        <div class="card">
+            <div class="card-header flex justify-between items-center">
+                <div>
+                    <h3 class="card-title flex items-center">📊 Hoy vs Ayer</h3>
+                    <p class="text-sm text-gray-500 mt-1">
+                        Comparativa de rendimiento diario.
+                    </p>
+                </div>
+            </div>
 
-            } catch (error) {
-                console.error("Error al obtener y procesar datos de ejercicios:", error);
-                displayError("No se pudieron cargar los datos de ejercicio. Consulte la consola para más detalles.");
-                return null;
-            }
-        }
-        
-        // Función para renderizar los datos
-        function renderDistribution(data) {
-            if (!data) return;
+            <div class="grid grid-cols-2 gap-6">
+                <!-- Columna de Hoy -->
+                <div>
+                    <h4 class="font-semibold text-gray-700 mb-3 flex items-center">
+                        <span class="w-3 h-3 bg-indigo-500 rounded-full mr-2 shadow-md"></span>
+                        Hoy ({{ hoy_quito.strftime('%d/%m') if hoy_quito }})
+                    </h4>
+                    <div class="space-y-4">
+                        {% macro metric_row(exercise, today_val, yesterday_val, unit='') %}
+                        <div class="flex justify-between items-center pb-1 border-b border-dashed border-gray-100">
+                            <span class="text-gray-600 text-sm font-medium">{{ exercise }}</span>
+                            <div class="flex items-center">
+                                {% set today_val_safe = today_val | default(0) %}
+                                {% set yesterday_val_safe = yesterday_val | default(0) %}
+                                {% set diff = today_val_safe - yesterday_val_safe %}
+                                {% set is_positive = diff > 0 %}
+                                {% set is_negative = diff < 0 %}
+                                {% set change_class = 'text-green-600' if is_positive else 'text-red-600' if is_negative else 'text-gray-600' %}
+                                {% set arrow_icon = '↑' if is_positive else '↓' if is_negative else '→' %}
 
-            // Ocultar cargador y mostrar contenedor
-            loader.classList.add('hidden');
-            distributionContainer.classList.remove('hidden');
-            
-            distributionContainer.innerHTML = '';
-            
-            // Calcular el total general para sacar porcentajes
-            const totalVolume = Object.values(data).reduce((sum, value) => sum + value, 0);
+                                <span class="font-bold {{ change_class }} text-lg mr-2">
+                                    {{ today_val_safe }}{{ unit }}
+                                </span>
 
-            if (totalVolume === 0) {
-                distributionContainer.innerHTML = '<p class="text-center sm:col-span-2 lg:col-span-3 text-lg text-gray-500 p-8 bg-white rounded-xl shadow-lg">Aún no hay datos de ejercicios. ¡Es hora de entrenar!</p>';
-                return;
-            }
+                                {% if yesterday_val_safe > 0 %}
+                                <span class="text-xs font-semibold px-2 py-0.5 rounded-full {{ 'bg-green-100 text-green-700' if is_positive else 'bg-red-100 text-red-700' if is_negative else 'bg-gray-100 text-gray-500' }}">
+                                    {% set percentage_change = ((diff / yesterday_val_safe * 100)|round(1)) if yesterday_val_safe else 0 %}
+                                    {% if is_positive %}+{% endif %}{{ percentage_change }}%
+                                </span>
+                                {% endif %}
+                            </div>
+                        </div>
+                        {% endmacro %}
 
-            // Renderizar cada ejercicio como una tarjeta
-            Object.keys(data).forEach(exerciseName => {
-                const value = data[exerciseName];
-                const percentage = totalVolume > 0 ? ((value / totalVolume) * 100).toFixed(1) : 0;
-                const unit = exerciseName.includes('(Min)') ? 'min' : 'veces';
-                const shortName = exerciseName.split(' ')[0]; // Usar solo la primera palabra
+                        {{ metric_row('Calorías', daily_stats_today.total_calories | default(0), daily_stats_yesterday.total_calories | default(0), ' Kcal') }}
+                        {{ metric_row('Sentadillas', daily_stats_today.total_squats | default(0), daily_stats_yesterday.total_squats | default(0)) }}
+                        {{ metric_row('Zancadas', daily_stats_today.total_lunges | default(0), daily_stats_yesterday.total_lunges | default(0)) }}
+                        {{ metric_row('Flexiones', daily_stats_today.total_pushups | default(0), daily_stats_yesterday.total_pushups | default(0)) }}
+                        {{ metric_row('Plancha', daily_stats_today.total_plank_duration | default(0), daily_stats_yesterday.total_plank_duration | default(0), 's') }}
+                        <!-- Nuevos ejercicios -->
+                        {{ metric_row('Elevación Talones', daily_stats_today.total_calf_raises | default(0), daily_stats_yesterday.total_calf_raises | default(0)) }}
+                        {{ metric_row('Remo Inclinado', daily_stats_today.total_bent_over_row | default(0), daily_stats_yesterday.total_bent_over_row | default(0)) }}
+                        {{ metric_row('Curl de Bíceps', daily_stats_today.total_bicep_curl | default(0), daily_stats_yesterday.total_bicep_curl | default(0)) }}
+                        {{ metric_row('Press Militar', daily_stats_today.total_military_press | default(0), daily_stats_yesterday.total_military_press | default(0)) }}
+                        {{ metric_row('E. Inverso', daily_stats_today.total_reverse_crunch | default(0), daily_stats_yesterday.total_reverse_crunch | default(0)) }}
+                        {{ metric_row('Abdominales', daily_stats_today.total_sit_up | default(0), daily_stats_yesterday.total_sit_up | default(0)) }}
+                        {{ metric_row('E. Tríceps', daily_stats_today.total_tricep_extension | default(0), daily_stats_yesterday.total_tricep_extension | default(0)) }}
+                    </div>
+                </div>
 
-                const card = document.createElement('div');
-                card.className = 'bg-white p-6 rounded-xl shadow-lg hover:shadow-xl transition duration-300 border-t-4 border-indigo-500';
-                card.innerHTML = `
-                    <div class="flex justify-between items-start">
-                        <h2 class="text-xl font-bold text-gray-800">${shortName}</h2>
-                        <div class="text-3xl font-extrabold text-indigo-600">${value}</div>
-                    </div>
-                    <p class="text-sm text-gray-500 mb-4">${unit}</p>
-                    <div class="mt-2">
-                        <div class="flex justify-between text-sm text-gray-600">
-                            <span>Participación</span>
-                            <span class="font-medium text-indigo-700">${percentage}%</span>
-                        </div>
-                        <div class="w-full bg-indigo-100 rounded-full h-2.5 mt-1">
-                            <div class="bg-indigo-500 h-2.5 rounded-full" style="width: ${percentage}%"></div>
-                        </div>
-                    </div>
-                `;
-                distributionContainer.appendChild(card);
-            });
-        }
-        
-        // Función principal para cargar y mostrar
-        async function loadAndDisplayDistribution() {
-            // Asegurar que solo se cargue una vez después de la autenticación
-            if (!isAuthReady) {
-                return;
-            }
-            const data = await getExerciseData();
-            if (data) {
-                renderDistribution(data);
-            }
-        }
+                <!-- Columna de Ayer (Referencia) -->
+                <div class="bg-gray-50 p-4 rounded-lg border border-gray-100">
+                    <h4 class="font-semibold text-gray-700 mb-3 flex items-center">
+                        <span class="w-3 h-3 bg-gray-400 rounded-full mr-2"></span>
+                        Ayer ({{ ayer_quito.strftime('%d/%m') if ayer_quito }})
+                    </h4>
+                    <div class="space-y-4 text-sm text-gray-600">
+                        <div class="flex justify-between"><span>Calorías</span><span class="font-bold text-gray-800">{{ daily_stats_yesterday.total_calories | default(0) }} Kcal</span></div>
+                        <div class="flex justify-between"><span>Sentadillas</span><span class="font-bold">{{ daily_stats_yesterday.total_squats | default(0) }}</span></div>
+                        <div class="flex justify-between"><span>Zancadas</span><span class="font-bold">{{ daily_stats_yesterday.total_lunges | default(0) }}</span></div>
+                        <div class="flex justify-between"><span>Flexiones</span><span class="font-bold">{{ daily_stats_yesterday.total_pushups | default(0) }}</span></div>
+                        <div class="flex justify-between"><span>Plancha</span><span class="font-bold">{{ daily_stats_yesterday.total_plank_duration | default(0) }}s</span></div>
+                        <!-- Nuevos ejercicios de referencia -->
+                        <div class="flex justify-between"><span>Elevación Talones</span><span class="font-bold">{{ daily_stats_yesterday.total_calf_raises | default(0) }}</span></div>
+                        <div class="flex justify-between"><span>Remo Inclinado</span><span class="font-bold">{{ daily_stats_yesterday.total_bent_over_row | default(0) }}</span></div>
+                        <div class="flex justify-between"><span>Curl de Bíceps</span><span class="font-bold">{{ daily_stats_yesterday.total_bicep_curl | default(0) }}</span></div>
+                        <div class="flex justify-between"><span>Press Militar</span><span class="font-bold">{{ daily_stats_yesterday.total_military_press | default(0) }}</span></div>
+                        <div class="flex justify-between"><span>E. Inverso</span><span class="font-bold">{{ daily_stats_yesterday.total_reverse_crunch | default(0) }}</span></div>
+                        <div class="flex justify-between"><span>Abdominales</span><span class="font-bold">{{ daily_stats_yesterday.total_sit_up | default(0) }}</span></div>
+                        <div class="flex justify-between"><span>E. Tríceps</span><span class="font-bold">{{ daily_stats_yesterday.total_tricep_extension | default(0) }}</span></div>
+                    </div>
+                </div>
+            </div>
+        </div>
 
-        // Llamada inicial para iniciar el proceso de autenticación si aún no está lista.
-        if (!auth.currentUser) {
-            authenticate();
-        } 
-    </script>
-{% endblock content %}
+        <!-- Comparación Semanal -->
+        <div class="card">
+            <div class="card-header">
+                <h3 class="card-title">📅 Progreso Semanal</h3>
+                <p class="text-sm text-gray-500 mt-1">Comparación de desempeño por ejercicio.</p>
+            </div>
+
+            <div class="space-y-4">
+                <div class="grid grid-cols-2 gap-4 bg-indigo-50 p-4 rounded-xl">
+                    <div class="text-center">
+                        <p class="text-3xl font-extrabold text-indigo-700">{{ current_week_stats.total_calories | default(0) }}</p>
+                        <p class="text-sm text-indigo-600 font-medium">Kcal Esta Semana</p>
+                    </div>
+                    <div class="text-center border-l border-indigo-200">
+                        <p class="text-3xl font-extrabold text-gray-700">{{ last_week_stats.total_calories | default(0) }}</p>
+                        <p class="text-sm text-gray-600 font-medium">Kcal Semana Pasada</p>
+                    </div>
+                </div>
+
+                <div class="bg-gray-50 p-4 rounded-xl">
+                    <h4 class="font-bold mb-3 text-gray-700 border-b pb-2 border-gray-200">Detalle por Ejercicio</h4>
+                    <div class="space-y-3">
+                        {% set exercises_data = [
+                            <!-- Todos los 11 ejercicios -->
+                            {'name': 'Sentadillas', 'current_key': 'total_squats', 'last_key': 'total_squats', 'unit': 'reps'},
+                            {'name': 'Zancadas', 'current_key': 'total_lunges', 'last_key': 'total_lunges', 'unit': 'reps'},
+                            {'name': 'Flexiones', 'current_key': 'total_pushups', 'last_key': 'total_pushups', 'unit': 'reps'},
+                            {'name': 'Plancha', 'current_key': 'total_plank_duration', 'last_key': 'total_plank_duration', 'unit': 's'},
+                            {'name': 'Elevación Talones', 'current_key': 'total_calf_raises', 'last_key': 'total_calf_raises', 'unit': 'reps'},
+                            {'name': 'Remo Inclinado', 'current_key': 'total_bent_over_row', 'last_key': 'total_bent_over_row', 'unit': 'reps'},
+                            {'name': 'Curl de Bíceps', 'current_key': 'total_bicep_curl', 'last_key': 'total_bicep_curl', 'unit': 'reps'},
+                            {'name': 'Press Militar', 'current_key': 'total_military_press', 'last_key': 'total_military_press', 'unit': 'reps'},
+                            {'name': 'Encogimiento Inverso', 'current_key': 'total_reverse_crunch', 'last_key': 'total_reverse_crunch', 'unit': 'reps'},
+                            {'name': 'Abdominales', 'current_key': 'total_sit_up', 'last_key': 'total_sit_up', 'unit': 'reps'},
+                            {'name': 'Extensión Tríceps', 'current_key': 'total_tricep_extension', 'last_key': 'total_tricep_extension', 'unit': 'reps'}
+                        ] %}
+
+                        {% for exercise in exercises_data %}
+                        {% set current = current_week_stats.get(exercise.current_key, 0) | default(0) %}
+                        {% set last = last_week_stats.get(exercise.last_key, 0) | default(0) %}
+                        {% set is_improvement = current > last %}
+                        <div class="flex justify-between items-center">
+                            <span class="text-sm text-gray-600">{{ exercise.name }}</span>
+                            <div class="flex items-center space-x-3">
+                                <span class="text-xs font-medium text-gray-800">
+                                    <strong class="{{ 'text-green-600' if is_improvement else 'text-red-600' }}">{{ current }}</strong> vs <span class="text-gray-500">{{ last }}</span>
+                                </span>
+                                <span class="text-xs px-2 py-1 rounded-full font-bold w-16 text-center 
+                                    {% if last > 0 %}
+                                    {% set change = ((current - last) / last * 100)|round(1) %}
+                                    {% if change > 0 %}bg-green-100 text-green-800{% else %}bg-red-100 text-red-800{% endif %}
+                                    {% else %}
+                                    bg-blue-100 text-blue-800
+                                    {% endif %}">
+                                    {% if last > 0 %}
+                                    {% set change = ((current - last) / last * 100)|round(1) %}
+                                    {% if change > 0 %}+{% endif %}{{ change }}%
+                                    {% else %}
+                                    Nuevo
+                                    {% endif %}
+                                </span>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Gráficos y visualizaciones (Requieren el archivo stats.js y Chart.js) -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-10">
+        <!-- Gráfico de calorías -->
+        <div class="card">
+            <div class="card-header">
+                <h3 class="card-title">🔥 Calorías Diarias (Últimos 30 días)</h3>
+            </div>
+            <div class="h-64">
+                <canvas id="dailyChart" class="w-full h-full"></canvas>
+                <!-- Contenedor para mensaje de datos vacíos -->
+                <div id="dailyChartEmpty" class="hidden text-center py-10 text-gray-500">
+                    <span class="text-5xl">📊</span>
+                    <p class="mt-3 text-lg font-medium">Aún no hay datos de calorías suficientes para esta gráfica.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Distribución de ejercicios -->
+        <div class="card">
+            <div class="card-header">
+                <h3 class="card-title">📊 Distribución de Ejercicios (Lifetime)</h3>
+            </div>
+            <div class="h-64">
+                <canvas id="exerciseDistributionChart" class="w-full h-full"></canvas>
+                 <!-- Contenedor para mensaje de datos vacíos (como alternativa al canvas si no se inicializa) -->
+                <div id="distributionChartEmpty" class="hidden text-center py-10 text-gray-500">
+                    <span class="text-5xl">🏋️</span>
+                    <p class="mt-3 text-lg font-medium">Aún no hay ejercicios registrados para el gráfico de distribución.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Resúmenes temporales de calorías (Listas) -->
+    <!-- ... (El resto de la sección de Resúmenes Semanales/Mensuales se mantiene igual) ... -->
+
+    <!-- Logros y metas (Separado y más destacado) -->
+    <div class="card bg-gradient-to-tr from-purple-100 to-pink-100 border-purple-300 shadow-2xl p-8 my-10">
+        <div class="card-header border-purple-300">
+            <h3 class="text-2xl font-extrabold text-purple-800">🏆 Tus Logros Destacados</h3>
+            <p class="text-purple-600">Celebra tus hitos personales.</p>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <!-- Racha Actual -->
+            <div class="text-center p-5 bg-white rounded-xl shadow-md border-b-4 border-purple-500">
+                <div class="text-4xl mb-3">🔥</div>
+                <h4 class="font-semibold text-purple-700 text-sm uppercase">Racha Actual</h4>
+                <p class="text-3xl font-extrabold text-purple-800 mt-1">{{ current_streak | default(0) }} días</p>
+                <p class="text-xs text-gray-500 mt-1">¡Mantén el impulso!</p>
+            </div>
+            <!-- Mejor Día -->
+            <div class="text-center p-5 bg-white rounded-xl shadow-md border-b-4 border-pink-500">
+                <div class="text-4xl mb-3">🚀</div>
+                <h4 class="font-semibold text-pink-700 text-sm uppercase">Mejor Día (Kcal)</h4>
+                <p class="text-3xl font-extrabold text-pink-800 mt-1">{{ best_day_calories | default(0) }} Kcal</p>
+                <p class="text-xs text-gray-500 mt-1">{{ best_day_date if best_day_date is defined and best_day_date else 'Aún no registrado' }}</p>
+            </div>
+            <!-- Ejercicio Favorito -->
+            <div class="text-center p-5 bg-white rounded-xl shadow-md border-b-4 border-indigo-500">
+                <div class="text-4xl mb-3">🥇</div>
+                <h4 class="font-semibold text-indigo-700 text-sm uppercase">Ejercicio Más Realizado</h4>
+                <p class="text-3xl font-extrabold text-indigo-800 mt-1">{{ favorite_exercise if favorite_exercise is defined and favorite_exercise else 'Ninguno' }}</p>
+                <p class="text-xs text-gray-500 mt-1">Tu zona de confort</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Call to Action -->
+    <div class="text-center mt-12 p-10 bg-white rounded-2xl shadow-inner border border-gray-200">
+        <h3 class="text-3xl font-extrabold text-gray-800 mb-2">¡Sigue Mejorando! 💪</h3>
+        <p class="text-gray-600 mb-8 text-lg">Revisa tus estadísticas y traza tu próximo objetivo.</p>
+        <div class="flex flex-col sm:flex-row justify-center space-y-4 sm:space-y-0 sm:space-x-4">
+            <a href="{{ url_for('exercises.register_exercise') }}"
+                class="submit-button bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 shadow-green-400/50">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2" viewBox="0 0 20 20" fill="currentColor">
+                    <path fill-rule="evenodd" d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z" clip-rule="evenodd" />
+                </svg>
+                Registrar Nuevo Ejercicio
+            </a>
+            <a href="{{ url_for('dashboard.index') }}" 
+                class="submit-button bg-gray-500 hover:bg-gray-600 shadow-gray-400/50">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 10v11h6V10H3zm10 11h6V7h-6v14zm10 0h6V3h-6v18z" />
+                </svg>
+                Volver al Dashboard
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- Scripts de inicialización de Chart.js -->
+<script>
+    // Paso 1: Mapear los datos de Flask a variables JS
+    // Se usa | tojson para listas y objetos, y | default(0) para asegurar que los números sean números.
+    const chartLabels = {{ chart_labels | tojson }};
+    const chartCalories = {{ chart_data | tojson }};
+
+    const lifetimeTotals = {{ lifetime_totals | tojson }};
+    const totalSquats = lifetimeTotals?.total_squats || 0;
+    const totalLunges = lifetimeTotals?.total_lunges || 0;
+    const totalPushups = lifetimeTotals?.total_pushups || 0;
+    const totalCalfRaises = lifetimeTotals?.total_calf_raises || 0;
+    const totalPlankDuration = lifetimeTotals?.total_plank_duration || 0;
+    // Datos de los 6 ejercicios restantes
+    const totalBentOverRow = lifetimeTotals?.total_bent_over_row || 0;
+    const totalBicepCurl = lifetimeTotals?.total_bicep_curl || 0;
+    const totalMilitaryPress = lifetimeTotals?.total_military_press || 0;
+    const totalReverseCrunch = lifetimeTotals?.total_reverse_crunch || 0;
+    const totalSitUp = lifetimeTotals?.total_sit_up || 0;
+    const totalTricepExtension = lifetimeTotals?.total_tricep_extension || 0;
+
+    const exerciseDistribution = {
+        'Sentadillas': totalSquats,
+        'Zancadas': totalLunges,
+        'Flexiones': totalPushups,
+        'Elevación de Talones': totalCalfRaises,
+        // Convertir segundos a minutos (y redondear si quieres)
+        'Plancha (Min)': Math.round(totalPlankDuration / 60),
+        'Remo Inclinado': totalBentOverRow,
+        'Curl de Bíceps': totalBicepCurl,
+        'Press Militar': totalMilitaryPress,
+        'Encogimiento Inverso': totalReverseCrunch,
+        'Abdominales': totalSitUp,
+        'Extensión de Tríceps': totalTricepExtension
+    };
+
+    /**
+     * Inicializa los gráficos de Chart.js.
+     */
+    function initializeCharts(labels, calories, distribution) {
+        
+        // --- Gráfico de Calorías Diarias (Barra) ---
+        const dailyCtx = document.getElementById('dailyChart');
+        const dailyEmpty = document.getElementById('dailyChartEmpty');
+        
+        if (dailyCtx && calories.some(c => c > 0)) {
+            dailyCtx.style.display = 'block';
+            dailyEmpty.style.display = 'none';
+
+            new Chart(dailyCtx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Kcal Quemadas',
+                        data: calories,
+                        backgroundColor: 'rgba(59, 130, 246, 0.7)', // blue-500
+                        borderColor: 'rgba(37, 99, 235, 1)', // blue-600
+                        borderWidth: 1,
+                        borderRadius: 4,
+                        hoverBackgroundColor: 'rgba(99, 102, 241, 1)', // indigo-500
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        title: { display: false }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            grid: { display: false },
+                            title: { display: true, text: 'Kcal' }
+                        },
+                        x: {
+                            grid: { display: false },
+                            ticks: { maxRotation: 45, minRotation: 45 }
+                        }
+                    }
+                }
+            });
+        } else if (dailyCtx) {
+            dailyCtx.style.display = 'none';
+            dailyEmpty.style.display = 'block';
+        }
+
+
+        // --- Gráfico de Distribución de Ejercicios (Dona) ---
+        const distributionCtx = document.getElementById('exerciseDistributionChart');
+        const distributionEmpty = document.getElementById('distributionChartEmpty');
+
+        // Filtra los ejercicios que tienen datos > 0
+        const distLabels = Object.keys(distribution).filter(key => distribution[key] > 0);
+        const distData = Object.values(distribution).filter(value => value > 0);
+
+        const backgroundColors = [
+            'rgba(59, 130, 246, 0.8)',   // blue
+            'rgba(16, 185, 129, 0.8)',  // green
+            'rgba(239, 68, 68, 0.8)',   // red
+            'rgba(168, 85, 247, 0.8)',  // purple
+            'rgba(249, 115, 22, 0.8)',  // orange
+            'rgba(20, 184, 166, 0.8)', // teal
+            'rgba(234, 179, 8, 0.8)',  // yellow
+            'rgba(6, 182, 212, 0.8)',  // cyan
+            'rgba(132, 204, 22, 0.8)', // lime
+            'rgba(244, 63, 94, 0.8)',  // rose
+            'rgba(167, 0, 187, 0.8)'   // custom fuchsia
+        ];
+
+        if (distributionCtx && distData.length > 0) {
+            distributionCtx.style.display = 'block';
+            distributionEmpty.style.display = 'none';
+            
+            new Chart(distributionCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: distLabels,
+                    datasets: [{
+                        label: 'Total Realizado',
+                        data: distData,
+                        backgroundColor: backgroundColors.slice(0, distData.length),
+                        hoverOffset: 10,
+                        borderWidth: 2,
+                        borderColor: '#ffffff',
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'right' },
+                        title: { display: false }
+                    }
+                }
+            });
+        } else if (distributionCtx) {
+            distributionCtx.style.display = 'none';
+            distributionEmpty.style.display = 'block';
+        }
+    }
+
+
+    // Inicializar gráficos cuando el DOM esté listo
+    document.addEventListener('DOMContentLoaded', function () {
+        // Ejecutar con los datos mapeados
+        initializeCharts(chartLabels, chartCalories, exerciseDistribution);
+    });
+</script>
+{% endblock %}
