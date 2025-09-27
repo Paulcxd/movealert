@@ -8,11 +8,17 @@ exercises_bp = Blueprint('exercises', __name__, template_folder='../templates/ex
 
 # --- Factores de tiempo por ejercicio para el cálculo de calorías ---
 EXERCISE_TIME_FACTORS = {
-    'Sentadillas': 4,       # 4 segundos por repetición (bajar y subir)
-    'Zancadas': 5,          # 5 segundos por repetición (ambas piernas)
-    'Flexiones de brazos': 4, # 4 segundos por repetición
-    'Elevación de talones': 2, # 2 segundos por repetición
-    'Plancha': 1            # Para plancha, el valor ya está en segundos, así que el factor es 1
+    'Sentadillas': 4,               # 4 segundos por repetición (bajar y subir)
+    'Zancadas': 5,                  # 5 segundos por repetición (ambas piernas)
+    'Flexiones de brazos': 4,       # 4 segundos por repetición
+    'Elevación de talones': 2,      # 2 segundos por repetición
+    'Plancha': 1,                   # Para plancha, el valor ya está en segundos
+    'Curl de bíceps': 3,            # 3 segundos por repetición
+    'Remo inclinado abierto': 4,    # 4 segundos por repetición
+    'Press militar': 4,             # 4 segundos por repetición
+    'Extensión de codo de pie': 3,  # 3 segundos por repetición
+    'Elevación de tronco': 3,       # 3 segundos por repetición
+    'Crunch invertido': 3           # 3 segundos por repetición
 }
 
 # Función para calcular calorías quemadas
@@ -59,11 +65,17 @@ def register_exercise():
     
     # Mapeo bidireccional (nombre original ↔ nombre con emoji)
     emoji_map = {
-        'Sentadillas': '💪 Sentadillas',
+        'Sentadillas': '🦵 Sentadillas',
         'Zancadas': '🦵 Zancadas', 
-        'Flexiones de brazos': '🏋️‍♂️ Flexiones de brazos',
-        'Elevación de talones': '👣 Elevación de talones',
-        'Plancha': '⏱️ Plancha'
+        'Flexiones de brazos': '🏋️ Flexiones de brazos',
+        'Elevación de talones': '🦶 Elevación de talones',
+        'Plancha': '⏱️ Plancha',
+        'Curl de bíceps': '💪 Curl de bíceps',
+        'Remo inclinado abierto': '🚣 Remo inclinado abierto',
+        'Press militar': '⬆️ Press militar',
+        'Extensión de codo de pie': '💪 Extensión de codo',
+        'Elevación de tronco': '🔺 Elevación de tronco',
+        'Crunch invertido': '🔄 Crunch invertido'
     }
     
     # Mapeo inverso (nombre con emoji → nombre original)
@@ -133,6 +145,19 @@ def register_exercise():
                     cur.execute("INSERT INTO calf_raise_entries (user_id, calf_raises_count, calories_burned) VALUES (%s, %s, %s)", (user_id, value, calories))
                 elif exercise_type == 'Plancha':
                     cur.execute("INSERT INTO plank_entries (user_id, duration_seconds, calories_burned) VALUES (%s, %s, %s)", (user_id, value, calories))
+                # Nuevos ejercicios
+                elif exercise_type == 'Curl de bíceps':
+                    cur.execute("INSERT INTO bicep_curl_entries (user_id, repetitions, calories_burned) VALUES (%s, %s, %s)", (user_id, value, calories))
+                elif exercise_type == 'Remo inclinado abierto':
+                    cur.execute("INSERT INTO bent_over_row_entries (user_id, repetitions, calories_burned) VALUES (%s, %s, %s)", (user_id, value, calories))
+                elif exercise_type == 'Press militar':
+                    cur.execute("INSERT INTO military_press_entries (user_id, repetitions, calories_burned) VALUES (%s, %s, %s)", (user_id, value, calories))
+                elif exercise_type == 'Extensión de codo de pie':
+                    cur.execute("INSERT INTO tricep_extension_entries (user_id, repetitions, calories_burned) VALUES (%s, %s, %s)", (user_id, value, calories))
+                elif exercise_type == 'Elevación de tronco':
+                    cur.execute("INSERT INTO sit_up_entries (user_id, repetitions, calories_burned) VALUES (%s, %s, %s)", (user_id, value, calories))
+                elif exercise_type == 'Crunch invertido':
+                    cur.execute("INSERT INTO reverse_crunch_entries (user_id, repetitions, calories_burned) VALUES (%s, %s, %s)", (user_id, value, calories))
                 else:
                     error = "Tipo de ejercicio desconocido."
                     
@@ -161,11 +186,17 @@ def delete_entry(exercise_type, entry_id):
     
     # Mapeo inverso para la función de eliminar también
     reverse_emoji_map = {
-        '💪 Sentadillas': 'Sentadillas',
+        '🦵 Sentadillas': 'Sentadillas',
         '🦵 Zancadas': 'Zancadas', 
-        '🏋️‍♂️ Flexiones de brazos': 'Flexiones de brazos',
-        '👣 Elevación de talones': 'Elevación de talones',
-        '⏱️ Plancha': 'Plancha'
+        '🏋️ Flexiones de brazos': 'Flexiones de brazos',
+        '🦶 Elevación de talones': 'Elevación de talones',
+        '⏱️ Plancha': 'Plancha',
+        '💪 Curl de bíceps': 'Curl de bíceps',
+        '🚣 Remo inclinado abierto': 'Remo inclinado abierto',
+        '⬆️ Press militar': 'Press militar',
+        '💪 Extensión de codo': 'Extensión de codo de pie',
+        '🔺 Elevación de tronco': 'Elevación de tronco',
+        '🔄 Crunch invertido': 'Crunch invertido'
     }
     
     # Convertir nombre con emoji a nombre original
@@ -180,7 +211,13 @@ def delete_entry(exercise_type, entry_id):
             'Zancadas': 'lunge_entries',
             'Flexiones de brazos': 'pushup_entries',
             'Elevación de talones': 'calf_raise_entries',
-            'Plancha': 'plank_entries'
+            'Plancha': 'plank_entries',
+            'Curl de bíceps': 'bicep_curl_entries',
+            'Remo inclinado abierto': 'bent_over_row_entries',
+            'Press militar': 'military_press_entries',
+            'Extensión de codo de pie': 'tricep_extension_entries',
+            'Elevación de tronco': 'sit_up_entries',
+            'Crunch invertido': 'reverse_crunch_entries'
         }
         table_name = table_map.get(exercise_type_original)
 
@@ -199,6 +236,9 @@ def delete_entry(exercise_type, entry_id):
         if conn: conn.close()
     return redirect(url_for('exercises.history'))
 
+
+
+#--------------------------------------------------------------------------------------------
 @exercises_bp.route('/history', methods=('GET',))
 @login_required
 def history():
@@ -294,6 +334,90 @@ def history():
             if end_date: query_plank += " AND DATE(timestamp) <= %s"; params_plank.append(end_date)
             queries.append(query_plank)
             params.extend(params_plank)
+
+        # Nuevos ejercicios - Curl de bíceps
+        query_bicep_curl = "SELECT id, 'Curl de bíceps' as type, repetitions as value, timestamp, calories_burned FROM bicep_curl_entries WHERE user_id = %s"
+        params_bicep_curl = [user_id]
+        if exercise_filter and exercise_filter == 'Curl de bíceps':
+            if start_date: query_bicep_curl += " AND DATE(timestamp) >= %s"; params_bicep_curl.append(start_date)
+            if end_date: query_bicep_curl += " AND DATE(timestamp) <= %s"; params_bicep_curl.append(end_date)
+            queries.append(query_bicep_curl)
+            params.extend(params_bicep_curl)
+        elif not exercise_filter:
+            if start_date: query_bicep_curl += " AND DATE(timestamp) >= %s"; params_bicep_curl.append(start_date)
+            if end_date: query_bicep_curl += " AND DATE(timestamp) <= %s"; params_bicep_curl.append(end_date)
+            queries.append(query_bicep_curl)
+            params.extend(params_bicep_curl)
+
+        # Remo inclinado abierto
+        query_bent_over_row = "SELECT id, 'Remo inclinado abierto' as type, repetitions as value, timestamp, calories_burned FROM bent_over_row_entries WHERE user_id = %s"
+        params_bent_over_row = [user_id]
+        if exercise_filter and exercise_filter == 'Remo inclinado abierto':
+            if start_date: query_bent_over_row += " AND DATE(timestamp) >= %s"; params_bent_over_row.append(start_date)
+            if end_date: query_bent_over_row += " AND DATE(timestamp) <= %s"; params_bent_over_row.append(end_date)
+            queries.append(query_bent_over_row)
+            params.extend(params_bent_over_row)
+        elif not exercise_filter:
+            if start_date: query_bent_over_row += " AND DATE(timestamp) >= %s"; params_bent_over_row.append(start_date)
+            if end_date: query_bent_over_row += " AND DATE(timestamp) <= %s"; params_bent_over_row.append(end_date)
+            queries.append(query_bent_over_row)
+            params.extend(params_bent_over_row)
+
+        # Press militar
+        query_military_press = "SELECT id, 'Press militar' as type, repetitions as value, timestamp, calories_burned FROM military_press_entries WHERE user_id = %s"
+        params_military_press = [user_id]
+        if exercise_filter and exercise_filter == 'Press militar':
+            if start_date: query_military_press += " AND DATE(timestamp) >= %s"; params_military_press.append(start_date)
+            if end_date: query_military_press += " AND DATE(timestamp) <= %s"; params_military_press.append(end_date)
+            queries.append(query_military_press)
+            params.extend(params_military_press)
+        elif not exercise_filter:
+            if start_date: query_military_press += " AND DATE(timestamp) >= %s"; params_military_press.append(start_date)
+            if end_date: query_military_press += " AND DATE(timestamp) <= %s"; params_military_press.append(end_date)
+            queries.append(query_military_press)
+            params.extend(params_military_press)
+
+        # Extensión de codo de pie
+        query_tricep_extension = "SELECT id, 'Extensión de codo de pie' as type, repetitions as value, timestamp, calories_burned FROM tricep_extension_entries WHERE user_id = %s"
+        params_tricep_extension = [user_id]
+        if exercise_filter and exercise_filter == 'Extensión de codo de pie':
+            if start_date: query_tricep_extension += " AND DATE(timestamp) >= %s"; params_tricep_extension.append(start_date)
+            if end_date: query_tricep_extension += " AND DATE(timestamp) <= %s"; params_tricep_extension.append(end_date)
+            queries.append(query_tricep_extension)
+            params.extend(params_tricep_extension)
+        elif not exercise_filter:
+            if start_date: query_tricep_extension += " AND DATE(timestamp) >= %s"; params_tricep_extension.append(start_date)
+            if end_date: query_tricep_extension += " AND DATE(timestamp) <= %s"; params_tricep_extension.append(end_date)
+            queries.append(query_tricep_extension)
+            params.extend(params_tricep_extension)
+
+        # Elevación de tronco
+        query_sit_up = "SELECT id, 'Elevación de tronco' as type, repetitions as value, timestamp, calories_burned FROM sit_up_entries WHERE user_id = %s"
+        params_sit_up = [user_id]
+        if exercise_filter and exercise_filter == 'Elevación de tronco':
+            if start_date: query_sit_up += " AND DATE(timestamp) >= %s"; params_sit_up.append(start_date)
+            if end_date: query_sit_up += " AND DATE(timestamp) <= %s"; params_sit_up.append(end_date)
+            queries.append(query_sit_up)
+            params.extend(params_sit_up)
+        elif not exercise_filter:
+            if start_date: query_sit_up += " AND DATE(timestamp) >= %s"; params_sit_up.append(start_date)
+            if end_date: query_sit_up += " AND DATE(timestamp) <= %s"; params_sit_up.append(end_date)
+            queries.append(query_sit_up)
+            params.extend(params_sit_up)
+
+        # Crunch invertido
+        query_reverse_crunch = "SELECT id, 'Crunch invertido' as type, repetitions as value, timestamp, calories_burned FROM reverse_crunch_entries WHERE user_id = %s"
+        params_reverse_crunch = [user_id]
+        if exercise_filter and exercise_filter == 'Crunch invertido':
+            if start_date: query_reverse_crunch += " AND DATE(timestamp) >= %s"; params_reverse_crunch.append(start_date)
+            if end_date: query_reverse_crunch += " AND DATE(timestamp) <= %s"; params_reverse_crunch.append(end_date)
+            queries.append(query_reverse_crunch)
+            params.extend(params_reverse_crunch)
+        elif not exercise_filter:
+            if start_date: query_reverse_crunch += " AND DATE(timestamp) >= %s"; params_reverse_crunch.append(start_date)
+            if end_date: query_reverse_crunch += " AND DATE(timestamp) <= %s"; params_reverse_crunch.append(end_date)
+            queries.append(query_reverse_crunch)
+            params.extend(params_reverse_crunch)
 
         if queries:
             full_query = " UNION ALL ".join(queries) + " ORDER BY timestamp DESC;"
