@@ -101,7 +101,7 @@ def register_exercise():
 
                 calories = calculate_calories(exercise_type, value, user_weight_kg, met_values_dict)
 
-                if exercise_type == 'Sentadillas':
+                if exercise_type == 'Sentadillassss':
                     cur.execute("INSERT INTO squat_entries (user_id, squats_count, calories_burned) VALUES (%s, %s, %s)", (user_id, value, calories))
                 elif exercise_type == 'Zancadas':
                     cur.execute("INSERT INTO lunge_entries (user_id, lunges_count, calories_burned) VALUES (%s, %s, %s)", (user_id, value, calories))
