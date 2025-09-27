@@ -21,3 +21,4 @@ myenv/
 # OS files
 .DS_Store
 Thumbs.dbvenv/
+venv/
