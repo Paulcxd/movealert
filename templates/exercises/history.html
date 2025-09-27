@@ -1,65 +1,184 @@
 {% extends 'base.html' %}
 
-{% block title %}Historial de Ejercicios{% endblock %}
+{% block title %}Historial de Ejercicios - MoveAlert{% endblock %}
 
 {% block content %}
-    <div class="bg-white p-8 rounded-lg shadow-xl">
-        <h2 class="text-3xl font-bold text-gray-800 mb-6">Historial de Ejercicios</h2>
+<div class="bg-white p-6 rounded-xl shadow-lg fade-in">
+    <!-- Header con estadísticas -->
+    <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 pb-4 border-b border-gray-200">
+        <div>
+            <h2 class="text-3xl font-bold text-gray-800 mb-2">📊 Historial de Ejercicios</h2>
+            <p class="text-gray-600">Revisa y gestiona tu actividad física registrada</p>
+        </div>
+        <div class="mt-4 md:mt-0 bg-indigo-50 px-4 py-2 rounded-lg">
+            <p class="text-indigo-700 font-semibold">
+                {% if entries %}
+                    {{ entries|length }} registro{{ 's' if entries|length != 1 }} encontrado{{ 's' if entries|length != 1 }}
+                {% else %}
+                    Sin registros
+                {% endif %}
+            </p>
+        </div>
+    </div>
 
-        <form method="GET" action="{{ url_for('exercises.history') }}" class="mb-8 p-4 bg-gray-50 rounded-lg shadow-inner flex flex-wrap gap-4 items-end">
-            <div class="flex-grow min-w-[200px]">
-                <label for="exercise_type" class="block text-left text-gray-700 text-sm font-medium mb-1">Filtrar por Ejercicio:</label>
-                <select id="exercise_type" name="exercise_type" class="form-input w-full">
-                    <option value="">Todos</option>
-                    <option value="Sentadillas" {% if exercise_filter == 'Sentadillas' %}selected{% endif %}>Sentadillas</option>
-                    <option value="Zancadas" {% if exercise_filter == 'Zancadas' %}selected{% endif %}>Zancadas</option>
-                    <option value="Flexiones de brazos" {% if exercise_filter == 'Flexiones de brazos' %}selected{% endif %}>Flexiones de brazos</option>
-                    <option value="Elevación de talones" {% if exercise_filter == 'Elevación de talones' %}selected{% endif %}>Elevación de talones</option>
-                    <option value="Plancha" {% if exercise_filter == 'Plancha' %}selected{% endif %}>Plancha</option>
+    <!-- Panel de filtros mejorado -->
+    <div class="card mb-8">
+        <div class="card-header">
+            <h3 class="card-title">🔍 Filtros de Búsqueda</h3>
+            <p class="text-gray-600 text-sm mt-1">Filtra tus ejercicios por tipo y fecha</p>
+        </div>
+        
+        <form method="GET" action="{{ url_for('exercises.history') }}" class="space-y-4 md:space-y-0 md:grid md:grid-cols-2 lg:grid-cols-5 gap-4">
+            <!-- Tipo de ejercicio -->
+            <div>
+                <label for="exercise_type" class="form-label">Tipo de Ejercicio</label>
+                <select id="exercise_type" name="exercise_type" class="form-input">
+                    <option value="">Todos los ejercicios</option>
+                    <option value="Sentadillas" {% if exercise_filter == 'Sentadillas' %}selected{% endif %}>🦵 Sentadillas</option>
+                    <option value="Zancadas" {% if exercise_filter == 'Zancadas' %}selected{% endif %}>🚶 Zancadas</option>
+                    <option value="Flexiones" {% if exercise_filter == 'Flexiones' %}selected{% endif %}>🏋️ Flexiones</option>
+                    <option value="Elevación de talones" {% if exercise_filter == 'Elevación de talones' %}selected{% endif %}>👣 Elevación de talones</option>
+                    <option value="Plancha" {% if exercise_filter == 'Plancha' %}selected{% endif %}>⏱️ Plancha</option>
+                    <option value="Curl de Bíceps" {% if exercise_filter == 'Curl de Bíceps' %}selected{% endif %}>💪 Curl de Bíceps</option>
+                    <option value="Remo Inclinado" {% if exercise_filter == 'Remo Inclinado' %}selected{% endif %}>🚣 Remo Inclinado</option>
+                    <option value="Press Militar" {% if exercise_filter == 'Press Militar' %}selected{% endif %}>⬆️ Press Militar</option>
+                    <option value="Extensión de Codo" {% if exercise_filter == 'Extensión de Codo' %}selected{% endif %}>💪 Extensión de Codo</option>
+                    <option value="Elevación de Tronco" {% if exercise_filter == 'Elevación de Tronco' %}selected{% endif %}>🔺 Elevación de Tronco</option>
+                    <option value="Crunch Invertido" {% if exercise_filter == 'Crunch Invertido' %}selected{% endif %}>🔄 Crunch Invertido</option>
                 </select>
             </div>
-            <div class="flex-grow min-w-[180px]">
-                <label for="start_date" class="block text-left text-gray-700 text-sm font-medium mb-1">Desde Fecha:</label>
-                <input type="date" id="start_date" name="start_date" class="form-input w-full" value="{{ start_date if start_date }}">
+            
+            <!-- Fecha inicio -->
+            <div>
+                <label for="start_date" class="form-label">Desde Fecha</label>
+                <input type="date" id="start_date" name="start_date" class="form-input" value="{{ start_date if start_date }}">
             </div>
-            <div class="flex-grow min-w-[180px]">
-                <label for="end_date" class="block text-left text-gray-700 text-sm font-medium mb-1">Hasta Fecha:</label>
-                <input type="date" id="end_date" name="end_date" class="form-input w-full" value="{{ end_date if end_date }}">
+            
+            <!-- Fecha fin -->
+            <div>
+                <label for="end_date" class="form-label">Hasta Fecha</label>
+                <input type="date" id="end_date" name="end_date" class="form-input" value="{{ end_date if end_date }}">
             </div>
-            <div class="flex-shrink-0">
-                <button type="submit" class="submit-button px-6 py-2">Aplicar Filtros</button>
-            </div>
-            <div class="flex-shrink-0">
-                <a href="{{ url_for('exercises.history') }}" class="delete-button px-6 py-2 bg-gray-400 hover:bg-gray-500">Limpiar Filtros</a>
+            
+            <!-- Botones de acción -->
+            <div class="flex flex-col space-y-2 md:col-span-2 lg:col-span-1">
+                <button type="submit" class="submit-button flex items-center justify-center">
+                    <span class="mr-2">🔍</span> Aplicar Filtros
+                </button>
+                <a href="{{ url_for('exercises.history') }}" class="delete-button bg-gray-500 hover:bg-gray-600 text-center flex items-center justify-center">
+                    <span class="mr-2">🔄</span> Limpiar
+                </a>
             </div>
         </form>
+        
+        <!-- Resumen de filtros aplicados -->
+        {% if exercise_filter or start_date or end_date %}
+        <div class="mt-4 p-3 bg-blue-50 rounded-lg border border-blue-200">
+            <p class="text-blue-700 text-sm font-medium">Filtros activos:</p>
+            <div class="flex flex-wrap gap-2 mt-1">
+                {% if exercise_filter %}
+                <span class="badge badge-primary">{{ exercise_filter }}</span>
+                {% endif %}
+                {% if start_date %}
+                <span class="badge badge-primary">Desde: {{ start_date }}</span>
+                {% endif %}
+                {% if end_date %}
+                <span class="badge badge-primary">Hasta: {{ end_date }}</span>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
 
-        {% if entries %}
-            <div class="table-container max-h-[600px]">
-                <table class="squat-table">
+    <!-- Contenido principal -->
+    {% if entries %}
+        <!-- Estadísticas rápidas -->
+        <div class="stats-grid mb-6">
+            <div class="stat-card">
+                <div class="stat-value text-indigo-600">{{ entries|length }}</div>
+                <div class="stat-label">Total de Registros</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value text-green-600">
+                    {{ (entries|selectattr('calories')|map(attribute='calories')|sum)|round(1) }}
+                </div>
+                <div class="stat-label">Kcal Totales</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value text-purple-600">
+                    {{ (entries|groupby('type')|length) }}
+                </div>
+                <div class="stat-label">Tipos de Ejercicio</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value text-blue-600">
+                    {{ (entries|map(attribute='date')|unique|list|length) }}
+                </div>
+                <div class="stat-label">Días con Actividad</div>
+            </div>
+        </div>
+
+        <!-- Tabla de resultados -->
+        <div class="card">
+            <div class="card-header flex flex-col md:flex-row justify-between items-start md:items-center">
+                <h3 class="card-title">📋 Registros de Ejercicios</h3>
+                <div class="mt-2 md:mt-0">
+                    <button onclick="exportToCSV()" class="submit-button bg-green-600 hover:bg-green-700 text-sm px-4 py-2">
+                        📥 Exportar CSV
+                    </button>
+                </div>
+            </div>
+            
+            <div class="table-container max-h-[500px]">
+                <table class="data-table">
                     <thead>
                         <tr>
-                            <th>ID</th>
                             <th>Ejercicio</th>
                             <th>Fecha</th>
                             <th>Hora</th>
                             <th>Valor</th>
-                            <th>Calorías (Kcal)</th>
-                            <th>Acción</th>
+                            <th>Calorías</th>
+                            <th>Acciones</th>
                         </tr>
                     </thead>
                     <tbody>
                         {% for entry in entries %}
-                        <tr>
-                            <td>{{ entry.id }}</td>
-                            <td>{{ entry.type }}</td>
-                            <td>{{ entry.date }}</td>
-                            <td>{{ entry.time }}</td>
-                            <td>{{ entry.value }}{% if entry.type == 'Plancha' %} s{% endif %}</td>
-                            <td>{{ entry.calories | round(2) }}</td>
+                        <tr class="fade-in" style="animation-delay: {{ loop.index * 0.05 }}s;">
                             <td>
-                                <form action="{{ url_for('exercises.delete_entry', exercise_type=entry.type, entry_id=entry.id) }}" method="POST" onsubmit="return confirm('¿Estás seguro de que quieres eliminar esta entrada de {{ entry.type }}?');">
-                                    <button type="submit" class="delete-button">Eliminar</button>
+                                <div class="flex items-center">
+                                    <span class="text-xl mr-2">
+                                        {% if entry.type == 'Sentadillas' %}🦵
+                                        {% elif entry.type == 'Zancadas' %}🚶
+                                        {% elif entry.type == 'Flexiones' %}🏋️
+                                        {% elif entry.type == 'Elevación de talones' %}👣
+                                        {% elif entry.type == 'Plancha' %}⏱️
+                                        {% elif entry.type == 'Curl de Bíceps' %}💪
+                                        {% elif entry.type == 'Remo Inclinado' %}🚣
+                                        {% elif entry.type == 'Press Militar' %}⬆️
+                                        {% elif entry.type == 'Extensión de Codo' %}💪
+                                        {% elif entry.type == 'Elevación de Tronco' %}🔺
+                                        {% elif entry.type == 'Crunch Invertido' %}🔄
+                                        {% else %}⚡{% endif %}
+                                    </span>
+                                    {{ entry.type }}
+                                </div>
+                            </td>
+                            <td class="font-medium">{{ entry.date }}</td>
+                            <td class="text-gray-600">{{ entry.time }}</td>
+                            <td>
+                                <span class="badge {% if entry.value > 50 %}badge-success{% else %}badge-primary{% endif %}">
+                                    {{ entry.value }}{% if entry.type == 'Plancha' %}s{% endif %}
+                                </span>
+                            </td>
+                            <td class="font-semibold text-orange-600">{{ entry.calories | round(1) }} kcal</td>
+                            <td>
+                                <form action="{{ url_for('exercises.delete_entry', exercise_type=entry.type, entry_id=entry.id) }}" 
+                                      method="POST" 
+                                      class="inline"
+                                      onsubmit="return confirmDelete('{{ entry.type }}', '{{ entry.date }} {{ entry.time }}')">
+                                    <button type="submit" class="delete-button text-sm px-3 py-1" title="Eliminar registro">
+                                        🗑️ Eliminar
+                                    </button>
                                 </form>
                             </td>
                         </tr>
@@ -67,9 +186,117 @@
                     </tbody>
                 </table>
             </div>
-        {% else %}
-            <p class="text-gray-600 mt-8">No hay registros de ejercicios que coincidan con los filtros aplicados.</p>
-            <a href="{{ url_for('exercises.register_exercise') }}" class="inline-block mt-4 px-6 py-3 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700">Registrar un Nuevo Ejercicio</a>
-        {% endif %}
-    </div>
+            
+            <!-- Paginación (si aplica) -->
+            {% if entries|length > 20 %}
+            <div class="mt-4 flex justify-between items-center">
+                <p class="text-gray-600 text-sm">Mostrando {{ entries|length }} registros</p>
+                <div class="flex space-x-2">
+                    <button class="submit-button bg-gray-500 hover:bg-gray-600 text-sm px-3 py-1" disabled>
+                        ← Anterior
+                    </button>
+                    <button class="submit-button text-sm px-3 py-1">
+                        Siguiente →
+                    </button>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    {% else %}
+        <!-- Estado vacío -->
+        <div class="text-center py-12">
+            <div class="text-6xl mb-4">📊</div>
+            <h3 class="text-2xl font-bold text-gray-700 mb-2">No hay registros encontrados</h3>
+            <p class="text-gray-600 mb-6 max-w-md mx-auto">
+                {% if exercise_filter or start_date or end_date %}
+                No se encontraron ejercicios que coincidan con los filtros aplicados. 
+                Intenta ajustar tus criterios de búsqueda.
+                {% else %}
+                Aún no has registrado ningún ejercicio. ¡Comienza tu rutina de ejercicios hoy mismo!
+                {% endif %}
+            </p>
+            <div class="space-y-3 md:space-y-0 md:space-x-3">
+                <a href="{{ url_for('exercises.register_exercise') }}" class="submit-button inline-block">
+                    ➕ Registrar Primer Ejercicio
+                </a>
+                {% if exercise_filter or start_date or end_date %}
+                <a href="{{ url_for('exercises.history') }}" class="submit-button bg-gray-600 hover:bg-gray-700 inline-block">
+                    🔄 Ver Todos los Registros
+                </a>
+                {% endif %}
+            </div>
+        </div>
+    {% endif %}
+</div>
+
+<!-- Scripts adicionales -->
+<script>
+// Función para confirmar eliminación
+function confirmDelete(exerciseType, dateTime) {
+    return confirm(`¿Estás seguro de que quieres eliminar el registro de ${exerciseType} del ${dateTime}?`);
+}
+
+// Función para exportar a CSV
+function exportToCSV() {
+    // Crear contenido CSV
+    let csvContent = "Ejercicio,Fecha,Hora,Valor,Calorías (Kcal)\n";
+    
+    {% for entry in entries %}
+    csvContent += `"{{ entry.type }}","{{ entry.date }}","{{ entry.time }}","{{ entry.value }}{% if entry.type == 'Plancha' %}s{% endif %}","{{ entry.calories | round(1) }}"\n`;
+    {% endfor %}
+    
+    // Crear y descargar archivo
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    const url = URL.createObjectURL(blob);
+    
+    link.setAttribute('href', url);
+    link.setAttribute('download', `historial_ejercicios_${new Date().toISOString().split('T')[0]}.csv`);
+    link.style.visibility = 'hidden';
+    
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+}
+
+// Establecer fecha máxima como hoy para los filtros de fecha
+document.addEventListener('DOMContentLoaded', function() {
+    const today = new Date().toISOString().split('T')[0];
+    document.getElementById('start_date')?.setAttribute('max', today);
+    document.getElementById('end_date')?.setAttribute('max', today);
+});
+</script>
+
+<style>
+/* Estilos adicionales específicos para esta página */
+.fade-in {
+    animation: fadeIn 0.5s ease-out forwards;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+/* Mejoras visuales para la tabla */
+.data-table td {
+    vertical-align: middle;
+}
+
+/* Responsividad mejorada para pantallas pequeñas */
+@media (max-width: 640px) {
+    .stats-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+    
+    .data-table {
+        font-size: 0.875rem;
+    }
+    
+    .data-table th:nth-child(2),
+    .data-table td:nth-child(2) {
+        display: none;
+    }
+}
+</style>
 {% endblock %}
