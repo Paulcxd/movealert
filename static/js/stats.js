@@ -1,15 +1,30 @@
-// Archivo: js/stats.js
+/**
+ * stats.js - Lógica de inicialización de gráficos para el dashboard de MoveAlert.
+ * Utiliza variables globales definidas en el template HTML (stats.html).
+ * Requiere que la CDN de Chart.js esté cargada en el HTML.
+ */
+
+// Se ejecuta una vez que el DOM está completamente cargado.
+document.addEventListener('DOMContentLoaded', function () {
+    // Verificar si las variables globales mapeadas desde Jinja existen
+    if (typeof chartLabels === 'undefined' || typeof chartCalories === 'undefined' || typeof exerciseDistribution === 'undefined') {
+        console.error('Error: Las variables de datos de gráfico no se han definido correctamente en el HTML.');
+        return;
+    }
+
+    // Llamar a la función de inicialización con los datos globales
+    initializeCharts(chartLabels, chartCalories, exerciseDistribution);
+});
 
 /**
- * Inicializa los gráficos de Chart.js utilizando los datos inyectados por Jinja
- * en variables globales en la plantilla HTML.
- * * Depende de: 
- * - Chart.js (cargado en el HTML)
- * - Variables globales 'chartLabels', 'chartCalories', 'exerciseDistributionData'
+ * Inicializa los dos gráficos de Chart.js (Calorías Diarias y Distribución de Ejercicios).
+ * @param {Array<string>} labels - Etiquetas (fechas) para el gráfico de barras diario.
+ * @param {Array<number>} calories - Datos de calorías para el gráfico de barras diario.
+ * @param {Object<string, number>} distribution - Objeto con nombre de ejercicio y repeticiones/duración total para el gráfico de dona.
  */
 function initializeCharts(labels, calories, distribution) {
 
-    // --- Gráfico de Calorías Diarias (Barra) ---
+    // --- Gráfico 1: Calorías Diarias (Barra) ---
     const dailyCtx = document.getElementById('dailyChart');
     if (dailyCtx) {
         new Chart(dailyCtx, {
@@ -48,19 +63,24 @@ function initializeCharts(labels, calories, distribution) {
         });
     }
 
-    // --- Gráfico de Distribución de Ejercicios (Dona) ---
+    // --- Gráfico 2: Distribución de Ejercicios (Dona) ---
     const distributionCtx = document.getElementById('exerciseDistributionChart');
-    
-    // Filtrar ejercicios con valor mayor a 0 para el gráfico de distribución
+    // Filtramos para incluir solo ejercicios con repeticiones mayores a 0
     const distLabels = Object.keys(distribution).filter(key => distribution[key] > 0);
     const distData = Object.values(distribution).filter(value => value > 0);
 
     const backgroundColors = [
-        'rgba(59, 130, 246, 0.8)',   // blue
-        'rgba(16, 185, 129, 0.8)',  // green
-        'rgba(239, 68, 68, 0.8)',   // red
-        'rgba(168, 85, 247, 0.8)',  // purple
-        'rgba(249, 115, 22, 0.8)'   // orange
+        'rgba(59, 130, 246, 0.8)',   // blue (Sentadillas)
+        'rgba(16, 185, 129, 0.8)',   // green (Zancadas)
+        'rgba(239, 68, 68, 0.8)',    // red (Flexiones)
+        'rgba(168, 85, 247, 0.8)',   // purple (Plancha)
+        'rgba(249, 115, 22, 0.8)',   // orange (Talones)
+        'rgba(251, 191, 36, 0.8)',   // yellow (Burpees)
+        'rgba(6, 182, 212, 0.8)',    // cyan (Climbers)
+        'rgba(236, 72, 153, 0.8)',   // pink (Crunches)
+        'rgba(99, 102, 241, 0.8)',   // indigo (Dips)
+        'rgba(132, 204, 22, 0.8)',   // lime (Jacks)
+        'rgba(5, 150, 105, 0.8)',    // emerald (Puente Glúteo)
     ];
 
     if (distributionCtx && distData.length > 0) {
@@ -87,19 +107,10 @@ function initializeCharts(labels, calories, distribution) {
             }
         });
     } else if (distributionCtx) {
-        // Mostrar mensaje si no hay datos para el gráfico
-        // Aseguramos que el contenedor Canvas se convierta en un div de mensaje
-        const container = distributionCtx.parentNode;
-        container.innerHTML = '<div class="h-full flex items-center justify-center"><p class="text-lg text-gray-500">Aún no hay suficientes datos para el gráfico de distribución.</p></div>';
+        // Mostrar mensaje si no hay datos
+        distributionCtx.style.display = 'flex';
+        distributionCtx.style.alignItems = 'center';
+        distributionCtx.style.justifyContent = 'center';
+        distributionCtx.innerHTML = '<p class="text-lg text-gray-500">Aún no hay suficientes datos para el gráfico de distribución.</p>';
     }
 }
-
-
-// Punto de entrada: Inicializar gráficos cuando el DOM esté listo
-document.addEventListener('DOMContentLoaded', function () {
-    // Las variables globales (chartLabels, chartCalories, exerciseDistributionData)
-    // están disponibles porque fueron inyectadas en un <script> antes de cargar este archivo.
-    if (typeof initializeCharts === 'function') {
-        initializeCharts(chartLabels, chartCalories, exerciseDistributionData);
-    }
-});
