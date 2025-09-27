@@ -16,6 +16,8 @@ def index():
     daily_stats = {
         'total_squats': 0, 'total_lunges': 0, 'total_pushups': 0,
         'total_calf_raises': 0, 'total_plank_duration': 0,
+        'total_bicep_curls': 0, 'total_bent_over_rows': 0, 'total_military_press': 0,
+        'total_tricep_extensions': 0, 'total_sit_ups': 0, 'total_reverse_crunches': 0,
         'calories_burned_today': 0.0
     }
     
@@ -26,7 +28,13 @@ def index():
         'goal_total_lunges': 40,
         'goal_total_pushups': 30,
         'goal_total_calf_raises': 60,
-        'goal_total_plank_duration': 120
+        'goal_total_plank_duration': 120,
+        'goal_total_bicep_curls': 40,
+        'goal_total_bent_over_rows': 35,
+        'goal_total_military_press': 30,
+        'goal_total_tricep_extensions': 40,
+        'goal_total_sit_ups': 50,
+        'goal_total_reverse_crunches': 45
     }
     daily_goals = DEFAULT_DASHBOARD_GOALS.copy() # Inicializar con valores por defecto
 
@@ -45,9 +53,21 @@ def index():
             (SELECT 'Elevación de Talones' as type, calf_raises_count as count_or_duration, timestamp FROM calf_raise_entries WHERE user_id = %s ORDER BY timestamp DESC LIMIT 3)
             UNION ALL
             (SELECT 'Plancha' as type, duration_seconds as count_or_duration, timestamp FROM plank_entries WHERE user_id = %s ORDER BY timestamp DESC LIMIT 3)
+            UNION ALL
+            (SELECT 'Curl de Bíceps' as type, repetitions as count_or_duration, timestamp FROM bicep_curl_entries WHERE user_id = %s ORDER BY timestamp DESC LIMIT 3)
+            UNION ALL
+            (SELECT 'Remo Inclinado' as type, repetitions as count_or_duration, timestamp FROM bent_over_row_entries WHERE user_id = %s ORDER BY timestamp DESC LIMIT 3)
+            UNION ALL
+            (SELECT 'Press Militar' as type, repetitions as count_or_duration, timestamp FROM military_press_entries WHERE user_id = %s ORDER BY timestamp DESC LIMIT 3)
+            UNION ALL
+            (SELECT 'Extensión de Codo' as type, repetitions as count_or_duration, timestamp FROM tricep_extension_entries WHERE user_id = %s ORDER BY timestamp DESC LIMIT 3)
+            UNION ALL
+            (SELECT 'Elevación de Tronco' as type, repetitions as count_or_duration, timestamp FROM sit_up_entries WHERE user_id = %s ORDER BY timestamp DESC LIMIT 3)
+            UNION ALL
+            (SELECT 'Crunch Invertido' as type, repetitions as count_or_duration, timestamp FROM reverse_crunch_entries WHERE user_id = %s ORDER BY timestamp DESC LIMIT 3)
             ORDER BY timestamp DESC
-            LIMIT 10;
-        """, (user_id, user_id, user_id, user_id, user_id))
+            LIMIT 15;
+        """, (user_id, user_id, user_id, user_id, user_id, user_id, user_id, user_id, user_id, user_id, user_id))
         latest_exercises_raw = cur.fetchall()
 
         for exercise in latest_exercises_raw:
@@ -59,10 +79,13 @@ def index():
             })
 
         # --- Cargar metas diarias del usuario ---
-        cur.execute(
-            "SELECT goal_calories_burned, goal_total_squats, goal_total_lunges, goal_total_pushups, goal_total_calf_raises, goal_total_plank_duration FROM user_goals WHERE user_id = %s",
-            (user_id,)
-        )
+        cur.execute("""
+            SELECT goal_calories_burned, goal_total_squats, goal_total_lunges, goal_total_pushups, 
+                   goal_total_calf_raises, goal_total_plank_duration, goal_total_bicep_curls, 
+                   goal_total_bent_over_rows, goal_total_military_press, goal_total_tricep_extensions, 
+                   goal_total_sit_ups, goal_total_reverse_crunches 
+            FROM user_goals WHERE user_id = %s
+        """, (user_id,))
         user_goals_data = cur.fetchone()
 
         if user_goals_data:
@@ -73,9 +96,14 @@ def index():
                 'goal_total_lunges': user_goals_data[2],
                 'goal_total_pushups': user_goals_data[3],
                 'goal_total_calf_raises': user_goals_data[4],
-                'goal_total_plank_duration': user_goals_data[5]
+                'goal_total_plank_duration': user_goals_data[5],
+                'goal_total_bicep_curls': user_goals_data[6],
+                'goal_total_bent_over_rows': user_goals_data[7],
+                'goal_total_military_press': user_goals_data[8],
+                'goal_total_tricep_extensions': user_goals_data[9],
+                'goal_total_sit_ups': user_goals_data[10],
+                'goal_total_reverse_crunches': user_goals_data[11]
             }
-        # Si no hay user_goals_data, se usará el daily_goals inicializado con DEFAULT_DASHBOARD_GOALS.
 
         # --- Calcular estadísticas del día ---
         # Definir la zona horaria de Ecuador (UTC-5)
@@ -86,35 +114,31 @@ def index():
         start_of_day_utc = datetime.combine(today_local, datetime.min.time(), tzinfo=ecuador_tz).astimezone(timezone.utc)
         end_of_day_utc = datetime.combine(today_local, datetime.max.time(), tzinfo=ecuador_tz).astimezone(timezone.utc)
         
-        # Sentadillas
-        cur.execute("SELECT COALESCE(SUM(squats_count), 0), COALESCE(SUM(calories_burned), 0.0) FROM squat_entries WHERE user_id = %s AND timestamp BETWEEN %s AND %s", (user_id, start_of_day_utc, end_of_day_utc))
-        squats_data = cur.fetchone()
-        daily_stats['total_squats'] = squats_data[0]
-        daily_stats['calories_burned_today'] += float(squats_data[1])
+        # Función auxiliar para consultar estadísticas
+        def get_daily_stats(table_name, count_column, stats_key):
+            cur.execute(f"""
+                SELECT COALESCE(SUM({count_column}), 0), COALESCE(SUM(calories_burned), 0.0) 
+                FROM {table_name} 
+                WHERE user_id = %s AND timestamp BETWEEN %s AND %s
+            """, (user_id, start_of_day_utc, end_of_day_utc))
+            data = cur.fetchone()
+            daily_stats[stats_key] = data[0]
+            daily_stats['calories_burned_today'] += float(data[1])
 
-        # Zancadas
-        cur.execute("SELECT COALESCE(SUM(lunges_count), 0), COALESCE(SUM(calories_burned), 0.0) FROM lunge_entries WHERE user_id = %s AND timestamp BETWEEN %s AND %s", (user_id, start_of_day_utc, end_of_day_utc))
-        lunges_data = cur.fetchone()
-        daily_stats['total_lunges'] = lunges_data[0]
-        daily_stats['calories_burned_today'] += float(lunges_data[1])
-
-        # Flexiones
-        cur.execute("SELECT COALESCE(SUM(pushups_count), 0), COALESCE(SUM(calories_burned), 0.0) FROM pushup_entries WHERE user_id = %s AND timestamp BETWEEN %s AND %s", (user_id, start_of_day_utc, end_of_day_utc))
-        pushups_data = cur.fetchone()
-        daily_stats['total_pushups'] = pushups_data[0]
-        daily_stats['calories_burned_today'] += float(pushups_data[1])
-
-        # Elevación de Talones
-        cur.execute("SELECT COALESCE(SUM(calf_raises_count), 0), COALESCE(SUM(calories_burned), 0.0) FROM calf_raise_entries WHERE user_id = %s AND timestamp BETWEEN %s AND %s", (user_id, start_of_day_utc, end_of_day_utc))
-        calf_raises_data = cur.fetchone()
-        daily_stats['total_calf_raises'] = calf_raises_data[0]
-        daily_stats['calories_burned_today'] += float(calf_raises_data[1])
-
-        # Plancha
-        cur.execute("SELECT COALESCE(SUM(duration_seconds), 0), COALESCE(SUM(calories_burned), 0.0) FROM plank_entries WHERE user_id = %s AND timestamp BETWEEN %s AND %s", (user_id, start_of_day_utc, end_of_day_utc))
-        plank_data = cur.fetchone()
-        daily_stats['total_plank_duration'] = plank_data[0] # En segundos
-        daily_stats['calories_burned_today'] += float(plank_data[1])
+        # Ejercicios originales
+        get_daily_stats('squat_entries', 'squats_count', 'total_squats')
+        get_daily_stats('lunge_entries', 'lunges_count', 'total_lunges')
+        get_daily_stats('pushup_entries', 'pushups_count', 'total_pushups')
+        get_daily_stats('calf_raise_entries', 'calf_raises_count', 'total_calf_raises')
+        get_daily_stats('plank_entries', 'duration_seconds', 'total_plank_duration')
+        
+        # Nuevos ejercicios
+        get_daily_stats('bicep_curl_entries', 'repetitions', 'total_bicep_curls')
+        get_daily_stats('bent_over_row_entries', 'repetitions', 'total_bent_over_rows')
+        get_daily_stats('military_press_entries', 'repetitions', 'total_military_press')
+        get_daily_stats('tricep_extension_entries', 'repetitions', 'total_tricep_extensions')
+        get_daily_stats('sit_up_entries', 'repetitions', 'total_sit_ups')
+        get_daily_stats('reverse_crunch_entries', 'repetitions', 'total_reverse_crunches')
         
         # Redondear el total final de calorías
         daily_stats['calories_burned_today'] = round(daily_stats['calories_burned_today'], 2)
