@@ -1,180 +1,105 @@
-// static/js/stats.js
+// Archivo: js/stats.js
 
-function initializeCharts(chartData, exerciseDistribution) {
-    initializeDailyChart(chartData);
-    initializeDistributionChart(exerciseDistribution);
-}
+/**
+ * Inicializa los gráficos de Chart.js utilizando los datos inyectados por Jinja
+ * en variables globales en la plantilla HTML.
+ * * Depende de: 
+ * - Chart.js (cargado en el HTML)
+ * - Variables globales 'chartLabels', 'chartCalories', 'exerciseDistributionData'
+ */
+function initializeCharts(labels, calories, distribution) {
 
-function initializeDailyChart(chartData) {
-    const dailyChartCtx = document.getElementById('dailyChart');
-    if (!dailyChartCtx || !chartData.labels || chartData.labels.length === 0) {
-        console.log('No hay datos para el gráfico diario');
-        return;
-    }
-
-    try {
-        window.dailyChart = new Chart(dailyChartCtx, {
-            type: 'line',
+    // --- Gráfico de Calorías Diarias (Barra) ---
+    const dailyCtx = document.getElementById('dailyChart');
+    if (dailyCtx) {
+        new Chart(dailyCtx, {
+            type: 'bar',
             data: {
-                labels: chartData.labels,
+                labels: labels,
                 datasets: [{
-                    label: 'Calorías Quemadas',
-                    data: chartData.calories,
-                    borderColor: '#4f46e5',
-                    backgroundColor: 'rgba(79, 70, 229, 0.1)',
-                    tension: 0.4,
-                    fill: true,
-                    pointBackgroundColor: '#4f46e5',
-                    pointBorderColor: '#ffffff',
-                    pointBorderWidth: 2,
-                    pointRadius: 4,
-                    pointHoverRadius: 6
+                    label: 'Kcal Quemadas',
+                    data: calories,
+                    backgroundColor: 'rgba(59, 130, 246, 0.7)', // blue-500
+                    borderColor: 'rgba(37, 99, 235, 1)', // blue-600
+                    borderWidth: 1,
+                    borderRadius: 4,
+                    hoverBackgroundColor: 'rgba(99, 102, 241, 1)', // indigo-500
                 }]
             },
             options: {
                 responsive: true,
                 maintainAspectRatio: false,
                 plugins: {
-                    legend: {
-                        display: true,
-                        position: 'top',
-                    },
-                    tooltip: {
-                        mode: 'index',
-                        intersect: false,
-                        callbacks: {
-                            label: function(context) {
-                                return `${context.dataset.label}: ${context.parsed.y} Kcal`;
-                            }
-                        }
-                    }
+                    legend: { display: false },
+                    title: { display: false }
                 },
                 scales: {
                     y: {
                         beginAtZero: true,
-                        grid: {
-                            color: 'rgba(0, 0, 0, 0.1)'
-                        },
-                        title: {
-                            display: true,
-                            text: 'Calorías (Kcal)'
-                        }
+                        grid: { display: false },
+                        title: { display: true, text: 'Kcal' }
                     },
                     x: {
-                        grid: {
-                            display: false
-                        },
-                        ticks: {
-                            maxRotation: 45
-                        }
+                        grid: { display: false },
+                        ticks: { maxRotation: 45, minRotation: 45 }
                     }
-                },
-                interaction: {
-                    mode: 'nearest',
-                    axis: 'x',
-                    intersect: false
                 }
             }
         });
-    } catch (error) {
-        console.error('Error inicializando el gráfico diario:', error);
-    }
-}
-
-function initializeDistributionChart(exerciseDistribution) {
-    const distributionChartCtx = document.getElementById('exerciseDistributionChart');
-    if (!distributionChartCtx || !exerciseDistribution || Object.keys(exerciseDistribution).length === 0) {
-        console.log('No hay datos para el gráfico de distribución');
-        return;
     }
 
-    try {
-        const exerciseLabels = Object.keys(exerciseDistribution);
-        const exerciseData = Object.values(exerciseDistribution);
+    // --- Gráfico de Distribución de Ejercicios (Dona) ---
+    const distributionCtx = document.getElementById('exerciseDistributionChart');
+    
+    // Filtrar ejercicios con valor mayor a 0 para el gráfico de distribución
+    const distLabels = Object.keys(distribution).filter(key => distribution[key] > 0);
+    const distData = Object.values(distribution).filter(value => value > 0);
 
-        // Filtrar ejercicios con valor 0
-        const validData = exerciseLabels.reduce((acc, label, index) => {
-            if (exerciseData[index] > 0) {
-                acc.labels.push(label);
-                acc.data.push(exerciseData[index]);
-            }
-            return acc;
-        }, { labels: [], data: [] });
+    const backgroundColors = [
+        'rgba(59, 130, 246, 0.8)',   // blue
+        'rgba(16, 185, 129, 0.8)',  // green
+        'rgba(239, 68, 68, 0.8)',   // red
+        'rgba(168, 85, 247, 0.8)',  // purple
+        'rgba(249, 115, 22, 0.8)'   // orange
+    ];
 
-        if (validData.labels.length === 0) {
-            distributionChartCtx.parentElement.innerHTML = `
-                <div class="text-center py-8 text-gray-500">
-                    <span class="text-4xl">📊</span>
-                    <p class="mt-2">No hay datos de distribución aún</p>
-                </div>
-            `;
-            return;
-        }
-
-        window.distributionChart = new Chart(distributionChartCtx, {
+    if (distributionCtx && distData.length > 0) {
+        new Chart(distributionCtx, {
             type: 'doughnut',
             data: {
-                labels: validData.labels,
+                labels: distLabels,
                 datasets: [{
-                    data: validData.data,
-                    backgroundColor: [
-                        '#4f46e5', '#10b981', '#ef4444', '#f59e0b',
-                        '#8b5cf6', '#06b6d4', '#84cc16', '#f97316'
-                    ],
+                    label: 'Total Realizado',
+                    data: distData,
+                    backgroundColor: backgroundColors.slice(0, distData.length),
+                    hoverOffset: 10,
                     borderWidth: 2,
-                    borderColor: '#ffffff'
+                    borderColor: '#ffffff',
                 }]
             },
             options: {
                 responsive: true,
                 maintainAspectRatio: false,
                 plugins: {
-                    legend: {
-                        position: 'bottom',
-                        labels: {
-                            padding: 20,
-                            usePointStyle: true,
-                            pointStyle: 'circle'
-                        }
-                    },
-                    tooltip: {
-                        callbacks: {
-                            label: function(context) {
-                                const label = context.label || '';
-                                const value = context.parsed;
-                                const total = context.dataset.data.reduce((a, b) => a + b, 0);
-                                const percentage = Math.round((value / total) * 100);
-                                return `${label}: ${value} (${percentage}%)`;
-                            }
-                        }
-                    }
-                },
-                cutout: '50%'
+                    legend: { position: 'right' },
+                    title: { display: false }
+                }
             }
         });
-    } catch (error) {
-        console.error('Error inicializando el gráfico de distribución:', error);
+    } else if (distributionCtx) {
+        // Mostrar mensaje si no hay datos para el gráfico
+        // Aseguramos que el contenedor Canvas se convierta en un div de mensaje
+        const container = distributionCtx.parentNode;
+        container.innerHTML = '<div class="h-full flex items-center justify-center"><p class="text-lg text-gray-500">Aún no hay suficientes datos para el gráfico de distribución.</p></div>';
     }
 }
 
-// Función para manejar el cambio entre gráficos (si se implementa en el futuro)
-function setupChartToggles() {
-    const toggles = document.querySelectorAll('.chart-toggle');
 
-    toggles.forEach(toggle => {
-        toggle.addEventListener('click', function () {
-            toggles.forEach(t => {
-                t.classList.remove('active', 'bg-indigo-100', 'text-indigo-800');
-                t.classList.add('bg-gray-100', 'text-gray-600');
-            });
-
-            this.classList.add('active', 'bg-indigo-100', 'text-indigo-800');
-            this.classList.remove('bg-gray-100', 'text-gray-600');
-        });
-    });
-}
-
-// Exportar funciones para uso global
-if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { initializeCharts, initializeDailyChart, initializeDistributionChart };
-}
+// Punto de entrada: Inicializar gráficos cuando el DOM esté listo
+document.addEventListener('DOMContentLoaded', function () {
+    // Las variables globales (chartLabels, chartCalories, exerciseDistributionData)
+    // están disponibles porque fueron inyectadas en un <script> antes de cargar este archivo.
+    if (typeof initializeCharts === 'function') {
+        initializeCharts(chartLabels, chartCalories, exerciseDistributionData);
+    }
+});

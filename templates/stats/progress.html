@@ -2,46 +2,87 @@
 
 {% block title %}Estadísticas y Progreso - MoveAlert{% endblock %}
 
+{% block head %}
+    <!-- Incluir la CDN de Chart.js (Necesario para los gráficos) -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        /* Definición de estilos base para las tarjetas */
+        .card {
+            @apply bg-white p-6 rounded-2xl shadow-xl border border-gray-100 transition-all duration-300 hover:shadow-2xl hover:border-blue-200;
+        }
+
+        .card-header {
+            @apply mb-5 pb-3 border-b border-gray-100;
+        }
+
+        .card-title {
+            @apply text-xl font-bold text-gray-800;
+        }
+
+        .submit-button {
+            @apply inline-flex items-center justify-center px-6 py-3 border border-transparent text-base font-medium rounded-xl text-white shadow-lg transition-all duration-300 transform active:scale-95;
+        }
+
+        .hover-scale {
+            transition: all 0.3s ease;
+        }
+        .hover-scale:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+    </style>
+{% endblock %}
+
 {% block content %}
-<div class="bg-white p-6 rounded-xl shadow-lg fade-in">
+<div class="bg-gray-50 p-4 sm:p-6 lg:p-8 rounded-xl shadow-2xl animate-fade-in-up">
+    
     <!-- Header con información de zona horaria -->
-    <div class="mb-4 p-3 bg-blue-50 rounded-lg">
-        <p class="text-sm text-blue-700">
-            📍 Zona horaria: Quito (GMT-5) |
-            Hoy: {{ hoy_quito.strftime('%d/%m/%Y') if hoy_quito else '' }} |
-            Ayer: {{ ayer_quito.strftime('%d/%m/%Y') if ayer_quito else '' }}
+    <div class="mb-6 p-4 bg-indigo-50 rounded-xl shadow-inner">
+        <p class="text-sm text-indigo-700 font-medium flex items-center">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.727A8 8 0 0115.343 4.25c-5.04 0-9.157 3.515-9.157 8.5V14a2 2 0 002 2h4a2 2 0 012 2v2m-6-6h.01M5 19h14a2 2 0 002-2v-3a2 2 0 00-2-2h-3l-2.5-3.5-3.5 3.5-2 2H5a2 2 0 00-2 2v3a2 2 0 002 2z" />
+            </svg>
+            <span class="hidden sm:inline">📍 Zona horaria: Quito (GMT-5) |</span>
+            Hoy: <strong class="ml-1">{{ hoy_quito.strftime('%d/%m/%Y') if hoy_quito else 'N/A' }}</strong> |
+            Ayer: <strong class="ml-1">{{ ayer_quito.strftime('%d/%m/%Y') if ayer_quito else 'N/A' }}</strong>
         </p>
     </div>
-    <!-- Header con resumen general -->
-    <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center mb-8 pb-6 border-b border-gray-200">
-        <div class="mb-4 lg:mb-0">
-            <h1 class="text-3xl font-bold text-gray-800 mb-2">📈 Estadísticas y Progreso</h1>
-            <p class="text-gray-600 text-lg">Visualiza tu evolución y logros de forma motivadora</p>
+
+    <!-- Header con resumen general y totales -->
+    <div class="flex flex-col xl:flex-row justify-between items-start xl:items-end mb-10 pb-6 border-b border-gray-200">
+        <div class="mb-6 xl:mb-0">
+            <h1 class="text-4xl font-extrabold text-gray-900 mb-2">📈 Estadísticas de Progreso</h1>
+            <p class="text-gray-600 text-lg">Un resumen visual de tu compromiso y evolución en MoveAlert.</p>
         </div>
-        <div class="bg-gradient-to-r from-indigo-500 to-purple-600 text-white px-6 py-3 rounded-xl shadow-lg">
-            <p class="text-sm font-medium">Total de Calorías Quemadas</p>
-            <p class="text-3xl font-bold">{{ "{:,.0f}".format(lifetime_totals.total_calories) }} <span
-                    class="text-xl">Kcal</span></p>
-            <p class="text-xs opacity-90">Equivalente a {{ (lifetime_totals.total_calories / 7700)|round(1) }} kg de
-                grasa</p>
+        
+        <!-- Tarjeta de Total de Calorías (Highlight) -->
+        <div class="w-full xl:w-auto bg-gradient-to-br from-indigo-600 to-purple-700 text-white p-6 rounded-2xl shadow-2xl transform rotate-1 hover:rotate-0 transition-all duration-500">
+            <p class="text-sm font-semibold opacity-90 mb-1">Total de Calorías Quemadas</p>
+            <p class="text-5xl font-extrabold flex items-baseline">
+                {{ "{:,.0f}".format(lifetime_totals.total_calories) }}
+                <span class="text-2xl ml-2 font-light">Kcal</span>
+            </p>
+            <p class="text-xs mt-1 opacity-80">
+                ¡Has quemado el equivalente a <strong class="font-bold">{{ (lifetime_totals.total_calories / 7700)|round(1) }} kg de grasa</strong>!
+            </p>
         </div>
     </div>
 
     <!-- Tarjetas de estadísticas principales -->
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+    <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-6 mb-10">
         {% macro stat_card(title, value, unit, icon, color) %}
-        <div class="bg-{{ color }}-50 p-5 rounded-xl shadow-md hover-scale border-l-4 border-{{ color }}-500">
-            <div class="flex justify-between items-start mb-3">
-                <h3 class="font-semibold text-{{ color }}-700">{{ title }}</h3>
+        <div class="bg-white p-5 rounded-xl shadow-lg hover-scale border-l-4 border-{{ color }}-500">
+            <div class="flex justify-between items-start mb-2">
+                <h3 class="text-sm font-semibold text-{{ color }}-700 uppercase tracking-wider">{{ title }}</h3>
                 <span class="text-2xl">{{ icon }}</span>
             </div>
-            <p class="text-3xl font-bold text-{{ color }}-800">
+            <p class="text-3xl font-extrabold text-{{ color }}-800">
                 {% if value is number and value >= 1000 %}
                 {{ "{:,.0f}".format(value) }}
                 {% else %}
                 {{ value }}
                 {% endif %}
-                {% if unit %}<span class="text-lg font-normal">{{ unit }}</span>{% endif %}
+                {% if unit %}<span class="text-lg font-normal text-{{ color }}-600 ml-1">{{ unit }}</span>{% endif %}
             </p>
         </div>
         {% endmacro %}
@@ -50,79 +91,97 @@
         {{ stat_card('Zancadas', lifetime_totals.total_lunges, '', '🚶', 'green') }}
         {{ stat_card('Flexiones', lifetime_totals.total_pushups, '', '🏋️', 'red') }}
         {{ stat_card('Plancha', lifetime_totals.total_plank_duration, 's', '⏱️', 'purple') }}
+        {{ stat_card('Elevación Talones', lifetime_totals.total_calf_raises, '', '👣', 'orange') }}
     </div>
 
-    <!-- Segunda fila de estadísticas -->
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-10">
-        {{ stat_card('Elevación de Talones', lifetime_totals.total_calf_raises, '', '👣', 'orange') }}
-        {{ stat_card('Días Activos', lifetime_totals.active_days if lifetime_totals.active_days is defined else 0, 'días', '📅', 'indigo') }}
-        {{ stat_card('Ejercicios Totales', 
-            (lifetime_totals.total_squats + lifetime_totals.total_lunges + lifetime_totals.total_pushups + 
-             lifetime_totals.total_calf_raises + (lifetime_totals.total_plank_duration // 60)), '', '💪', 'pink') }}
+    <!-- Fila secundaria (Días Activos / Ejercicios Totales) -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-12">
+        {% set total_exercises = (lifetime_totals.total_squats + lifetime_totals.total_lunges + lifetime_totals.total_pushups + 
+                                  lifetime_totals.total_calf_raises + (lifetime_totals.total_plank_duration // 60)) %}
+        
+        <div class="bg-pink-50 p-6 rounded-xl shadow-lg hover-scale border-l-4 border-pink-500">
+            <h3 class="text-sm font-semibold text-pink-700 uppercase tracking-wider mb-2">Días Activos</h3>
+            <p class="text-4xl font-extrabold text-pink-800 flex items-baseline">
+                {{ lifetime_totals.active_days if lifetime_totals.active_days is defined else 0 }}
+                <span class="text-xl font-normal text-pink-600 ml-2">días</span>
+            </p>
+        </div>
+
+        <div class="bg-teal-50 p-6 rounded-xl shadow-lg hover-scale border-l-4 border-teal-500">
+            <h3 class="text-sm font-semibold text-teal-700 uppercase tracking-wider mb-2">Total de Ejercicios Contados</h3>
+            <p class="text-4xl font-extrabold text-teal-800 flex items-baseline">
+                {{ "{:,.0f}".format(total_exercises) }}
+                <span class="text-xl font-normal text-teal-600 ml-2">repeticiones/minutos</span>
+            </p>
+        </div>
     </div>
 
-    <!-- Comparaciones interactivas -->
+
+    <!-- Comparaciones interactivas (Hoy vs Ayer y Semana) -->
     <div class="grid grid-cols-1 xl:grid-cols-2 gap-8 mb-10">
         <!-- Comparación Hoy vs Ayer -->
         <div class="card">
             <div class="card-header flex justify-between items-center">
                 <div>
-                    <h3 class="card-title">📊 Hoy vs Ayer</h3>
-                    <p class="text-sm text-gray-600">
-                        Hoy: {{ hoy_quito.strftime('%d/%m') if hoy_quito }} | 
-                        Ayer: {{ ayer_quito.strftime('%d/%m') if ayer_quito }}
+                    <h3 class="card-title flex items-center">📊 Hoy vs Ayer</h3>
+                    <p class="text-sm text-gray-500 mt-1">
+                        Comparativa de rendimiento diario.
                     </p>
                 </div>
-                <span class="bg-blue-100 text-blue-800 text-sm px-3 py-1 rounded-full">
-                    {% set diff = daily_stats_today.total_calories - daily_stats_yesterday.total_calories %}
-                    {% if diff > 0 %}+{% endif %}{{ diff|round(1) }} Kcal
-                </span>
             </div>
 
             <div class="grid grid-cols-2 gap-6">
+                <!-- Columna de Hoy -->
                 <div>
                     <h4 class="font-semibold text-gray-700 mb-3 flex items-center">
-                        <span class="w-3 h-3 bg-green-500 rounded-full mr-2"></span>
-                        Hoy
+                        <span class="w-3 h-3 bg-indigo-500 rounded-full mr-2 shadow-md"></span>
+                        Hoy ({{ hoy_quito.strftime('%d/%m') if hoy_quito }})
                     </h4>
-                    <div class="space-y-3">
-                        {% macro metric_row(exercise, today_val, yesterday_val) %}
-                        <div class="flex justify-between items-center">
-                            <span class="text-gray-600">{{ exercise }}</span>
+                    <div class="space-y-4">
+                        {% macro metric_row(exercise, today_val, yesterday_val, unit='') %}
+                        <div class="flex justify-between items-center pb-1 border-b border-dashed border-gray-100">
+                            <span class="text-gray-600 text-sm font-medium">{{ exercise }}</span>
                             <div class="flex items-center">
-                                <span
-                                    class="font-semibold {% if today_val > yesterday_val %}text-green-600{% elif today_val < yesterday_val %}text-red-600{% else %}text-gray-600{% endif %}">
-                                    {{ today_val }}
+                                {% set diff = today_val - yesterday_val %}
+                                {% set is_positive = diff > 0 %}
+                                {% set is_negative = diff < 0 %}
+                                {% set change_class = 'text-green-600' if is_positive else 'text-red-600' if is_negative else 'text-gray-600' %}
+                                {% set arrow_icon = '↑' if is_positive else '↓' if is_negative else '→' %}
+
+                                <span class="font-bold {{ change_class }} text-lg mr-2">
+                                    {{ today_val }}{{ unit }}
                                 </span>
+
                                 {% if yesterday_val > 0 %}
-                                <span
-                                    class="text-xs ml-2 {% if today_val > yesterday_val %}text-green-500{% elif today_val < yesterday_val %}text-red-500{% else %}text-gray-400{% endif %}">
-                                    ({% if today_val > yesterday_val %}+{% endif %}{{ ((today_val - yesterday_val) / yesterday_val * 100)|round(1) }}%)
+                                <span class="text-xs font-semibold px-2 py-0.5 rounded-full {{ 'bg-green-100 text-green-700' if is_positive else 'bg-red-100 text-red-700' if is_negative else 'bg-gray-100 text-gray-500' }}">
+                                    {% set percentage_change = ((diff / yesterday_val * 100)|round(1)) if yesterday_val else 0 %}
+                                    {% if is_positive %}+{% endif %}{{ percentage_change }}%
                                 </span>
                                 {% endif %}
                             </div>
                         </div>
                         {% endmacro %}
 
-                        {{ metric_row('Calorías', daily_stats_today.total_calories, daily_stats_yesterday.total_calories) }}
+                        {{ metric_row('Calorías', daily_stats_today.total_calories|int, daily_stats_yesterday.total_calories|int, ' Kcal') }}
                         {{ metric_row('Sentadillas', daily_stats_today.total_squats, daily_stats_yesterday.total_squats) }}
                         {{ metric_row('Zancadas', daily_stats_today.total_lunges, daily_stats_yesterday.total_lunges) }}
                         {{ metric_row('Flexiones', daily_stats_today.total_pushups, daily_stats_yesterday.total_pushups) }}
-                        {{ metric_row('Plancha', daily_stats_today.total_plank_duration, daily_stats_yesterday.total_plank_duration) }}
+                        {{ metric_row('Plancha', daily_stats_today.total_plank_duration, daily_stats_yesterday.total_plank_duration, 's') }}
                     </div>
                 </div>
 
-                <div>
+                <!-- Columna de Ayer (Referencia) -->
+                <div class="bg-gray-50 p-4 rounded-lg border border-gray-100">
                     <h4 class="font-semibold text-gray-700 mb-3 flex items-center">
                         <span class="w-3 h-3 bg-gray-400 rounded-full mr-2"></span>
-                        Ayer
+                        Ayer ({{ ayer_quito.strftime('%d/%m') if ayer_quito }})
                     </h4>
-                    <div class="space-y-3 text-gray-600">
-                        <div class="flex justify-between"><span>Calorías</span><span class="font-semibold">{{ daily_stats_yesterday.total_calories }}</span></div>
-                        <div class="flex justify-between"><span>Sentadillas</span><span class="font-semibold">{{ daily_stats_yesterday.total_squats }}</span></div>
-                        <div class="flex justify-between"><span>Zancadas</span><span class="font-semibold">{{ daily_stats_yesterday.total_lunges }}</span></div>
-                        <div class="flex justify-between"><span>Flexiones</span><span class="font-semibold">{{ daily_stats_yesterday.total_pushups }}</span></div>
-                        <div class="flex justify-between"><span>Plancha</span><span class="font-semibold">{{ daily_stats_yesterday.total_plank_duration }}s</span></div>
+                    <div class="space-y-4 text-sm text-gray-600">
+                        <div class="flex justify-between"><span>Calorías</span><span class="font-bold text-gray-800">{{ daily_stats_yesterday.total_calories|int }} Kcal</span></div>
+                        <div class="flex justify-between"><span>Sentadillas</span><span class="font-bold">{{ daily_stats_yesterday.total_squats }}</span></div>
+                        <div class="flex justify-between"><span>Zancadas</span><span class="font-bold">{{ daily_stats_yesterday.total_lunges }}</span></div>
+                        <div class="flex justify-between"><span>Flexiones</span><span class="font-bold">{{ daily_stats_yesterday.total_pushups }}</span></div>
+                        <div class="flex justify-between"><span>Plancha</span><span class="font-bold">{{ daily_stats_yesterday.total_plank_duration }}s</span></div>
                     </div>
                 </div>
             </div>
@@ -131,41 +190,49 @@
         <!-- Comparación Semanal -->
         <div class="card">
             <div class="card-header">
-                <h3 class="card-title">📅 Esta Semana vs Semana Pasada</h3>
+                <h3 class="card-title">📅 Progreso Semanal</h3>
+                <p class="text-sm text-gray-500 mt-1">Comparación de desempeño por ejercicio.</p>
             </div>
 
             <div class="space-y-4">
-                <div class="grid grid-cols-2 gap-4">
-                    <div class="text-center p-4 bg-blue-50 rounded-lg">
-                        <p class="text-2xl font-bold text-blue-700">{{ current_week_stats.total_calories if current_week_stats and current_week_stats.total_calories else 0 }}</p>
-                        <p class="text-sm text-blue-600">Kcal esta semana</p>
+                <div class="grid grid-cols-2 gap-4 bg-indigo-50 p-4 rounded-xl">
+                    <div class="text-center">
+                        <p class="text-3xl font-extrabold text-indigo-700">{{ current_week_stats.total_calories if current_week_stats and current_week_stats.total_calories else 0 }}</p>
+                        <p class="text-sm text-indigo-600 font-medium">Kcal Esta Semana</p>
                     </div>
-                    <div class="text-center p-4 bg-gray-100 rounded-lg">
-                        <p class="text-2xl font-bold text-gray-700">{{ last_week_stats.total_calories if last_week_stats and last_week_stats.total_calories else 0 }}</p>
-                        <p class="text-sm text-gray-600">Kcal semana pasada</p>
+                    <div class="text-center border-l border-indigo-200">
+                        <p class="text-3xl font-extrabold text-gray-700">{{ last_week_stats.total_calories if last_week_stats and last_week_stats.total_calories else 0 }}</p>
+                        <p class="text-sm text-gray-600 font-medium">Kcal Semana Pasada</p>
                     </div>
                 </div>
 
-                <div class="bg-gray-50 p-4 rounded-lg">
-                    <h4 class="font-semibold mb-2">Progreso semanal</h4>
-                    <div class="space-y-2">
+                <div class="bg-gray-50 p-4 rounded-xl">
+                    <h4 class="font-bold mb-3 text-gray-700 border-b pb-2 border-gray-200">Detalle por Ejercicio</h4>
+                    <div class="space-y-3">
                         {% set exercises_data = [
-                        {'name': 'Sentadillas', 'current_key': 'total_squats', 'last_key': 'total_squats'},
-                        {'name': 'Zancadas', 'current_key': 'total_lunges', 'last_key': 'total_lunges'},
-                        {'name': 'Flexiones', 'current_key': 'total_pushups', 'last_key': 'total_pushups'},
-                        {'name': 'Plancha', 'current_key': 'total_plank_duration', 'last_key': 'total_plank_duration'}
+                        {'name': 'Sentadillas', 'current_key': 'total_squats', 'last_key': 'total_squats', 'unit': 'reps'},
+                        {'name': 'Zancadas', 'current_key': 'total_lunges', 'last_key': 'total_lunges', 'unit': 'reps'},
+                        {'name': 'Flexiones', 'current_key': 'total_pushups', 'last_key': 'total_pushups', 'unit': 'reps'},
+                        {'name': 'Plancha', 'current_key': 'total_plank_duration', 'last_key': 'total_plank_duration', 'unit': 's'}
                         ] %}
 
                         {% for exercise in exercises_data %}
                         {% set current = current_week_stats[exercise.current_key] if current_week_stats and exercise.current_key in current_week_stats else 0 %}
                         {% set last = last_week_stats[exercise.last_key] if last_week_stats and exercise.last_key in last_week_stats else 0 %}
+                        {% set is_improvement = current > last %}
                         <div class="flex justify-between items-center">
-                            <span class="text-sm">{{ exercise.name }}</span>
-                            <div class="flex items-center space-x-2">
-                                <span class="text-xs font-medium {% if current > last %}text-green-600{% else %}text-red-600{% endif %}">
-                                    {{ current }} vs {{ last }}
+                            <span class="text-sm text-gray-600">{{ exercise.name }}</span>
+                            <div class="flex items-center space-x-3">
+                                <span class="text-xs font-medium text-gray-800">
+                                    <strong class="{{ 'text-green-600' if is_improvement else 'text-red-600' }}">{{ current }}</strong> vs <span class="text-gray-500">{{ last }}</span>
                                 </span>
-                                <span class="text-xs px-2 py-1 rounded-full {% if current > last %}bg-green-100 text-green-800{% else %}bg-red-100 text-red-800{% endif %}">
+                                <span class="text-xs px-2 py-1 rounded-full font-bold w-16 text-center 
+                                    {% if last > 0 %}
+                                        {% set change = ((current - last) / last * 100)|round(1) %}
+                                        {% if change > 0 %}bg-green-100 text-green-800{% else %}bg-red-100 text-red-800{% endif %}
+                                    {% else %}
+                                        bg-blue-100 text-blue-800
+                                    {% endif %}">
                                     {% if last > 0 %}
                                     {% set change = ((current - last) / last * 100)|round(1) %}
                                     {% if change > 0 %}+{% endif %}{{ change }}%
@@ -182,51 +249,54 @@
         </div>
     </div>
 
-    <!-- Gráficos y visualizaciones -->
+    <!-- Gráficos y visualizaciones (Requieren el archivo stats.js y Chart.js) -->
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-10">
         <!-- Gráfico de calorías -->
         <div class="card">
-            <div class="card-header flex justify-between items-center">
+            <div class="card-header">
                 <h3 class="card-title">🔥 Calorías Diarias (Últimos 30 días)</h3>
             </div>
-            <div class="p-4">
-                <canvas id="dailyChart" height="250"></canvas>
+            <div class="h-64">
+                <canvas id="dailyChart" class="w-full h-full"></canvas>
             </div>
         </div>
 
         <!-- Distribución de ejercicios -->
         <div class="card">
             <div class="card-header">
-                <h3 class="card-title">📊 Distribución de Ejercicios</h3>
+                <h3 class="card-title">📊 Distribución de Ejercicios (Lifetime)</h3>
             </div>
-            <div class="p-4">
-                <canvas id="exerciseDistributionChart" height="250"></canvas>
+            <div class="h-64">
+                <canvas id="exerciseDistributionChart" class="w-full h-full"></canvas>
             </div>
         </div>
     </div>
 
-    <!-- Resúmenes temporales -->
+    <!-- Resúmenes temporales de calorías (Listas) -->
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-10">
         <!-- Resumen semanal -->
         <div class="card">
             <div class="card-header flex justify-between items-center">
-                <h3 class="card-title">📈 Calorías por Semana</h3>
-                <span class="text-sm text-gray-500">{{ weekly_summary_calories|length }} semanas</span>
+                <h3 class="card-title text-orange-600">📈 Histórico Semanal de Kcal</h3>
+                <span class="text-sm text-gray-500 font-semibold">{{ weekly_summary_calories|length }} semanas</span>
             </div>
-            <div class="max-h-80 overflow-y-auto">
+            <div class="max-h-96 overflow-y-auto">
                 {% if weekly_summary_calories %}
                 <div class="space-y-3">
+                    {% set max_calories = weekly_summary_calories.values()|max %}
                     {% for week_start, calories in weekly_summary_calories.items() %}
-                    <div class="flex items-center justify-between p-3 hover:bg-gray-50 rounded-lg">
+                    <div class="flex items-center justify-between p-3 bg-white hover:bg-orange-50 rounded-lg transition duration-150">
                         <div>
-                            <span class="font-medium text-gray-700">Semana del {{ week_start }}</span>
-                            <span class="text-xs text-gray-500 block">{% if loop.index == 1 %}(Esta semana){% endif %}</span>
+                            <span class="font-bold text-gray-700">Semana del {{ week_start }}</span>
+                            {% if loop.index == 1 %}
+                                <span class="text-xs text-orange-500 font-semibold ml-2">(Esta semana)</span>
+                            {% endif %}
                         </div>
                         <div class="text-right">
-                            <span class="font-bold text-orange-600">{{ calories }} Kcal</span>
-                            <div class="w-32 bg-gray-200 rounded-full h-2 mt-1">
-                                <div class="bg-orange-500 h-2 rounded-full"
-                                    style="width: {{ (calories / (weekly_summary_calories.values()|max) * 100)|round(1) if weekly_summary_calories.values()|max > 0 else 0 }}%">
+                            <span class="font-extrabold text-lg text-orange-600">{{ calories }} Kcal</span>
+                            <div class="w-24 sm:w-32 bg-gray-200 rounded-full h-2 mt-1">
+                                <div class="bg-orange-500 h-2 rounded-full shadow-md"
+                                    style="width: {{ (calories / max_calories * 100)|round(1) if max_calories > 0 else 0 }}%">
                                 </div>
                             </div>
                         </div>
@@ -234,9 +304,9 @@
                     {% endfor %}
                 </div>
                 {% else %}
-                <div class="text-center py-8 text-gray-500">
-                    <span class="text-4xl">📊</span>
-                    <p class="mt-2">No hay datos semanales aún</p>
+                <div class="text-center py-10 text-gray-500">
+                    <span class="text-5xl">🟠</span>
+                    <p class="mt-3 text-lg font-medium">No hay datos semanales aún. ¡Empieza a registrar!</p>
                 </div>
                 {% endif %}
             </div>
@@ -245,20 +315,21 @@
         <!-- Resumen mensual -->
         <div class="card">
             <div class="card-header flex justify-between items-center">
-                <h3 class="card-title">🗓️ Calorías por Mes</h3>
-                <span class="text-sm text-gray-500">{{ monthly_summary_calories|length }} meses</span>
+                <h3 class="card-title text-green-600">🗓️ Histórico Mensual de Kcal</h3>
+                <span class="text-sm text-gray-500 font-semibold">{{ monthly_summary_calories|length }} meses</span>
             </div>
-            <div class="max-h-80 overflow-y-auto">
+            <div class="max-h-96 overflow-y-auto">
                 {% if monthly_summary_calories %}
                 <div class="space-y-3">
+                    {% set max_calories = monthly_summary_calories.values()|max %}
                     {% for month, calories in monthly_summary_calories.items() %}
-                    <div class="flex items-center justify-between p-3 hover:bg-gray-50 rounded-lg">
-                        <span class="font-medium text-gray-700">{{ month }}</span>
+                    <div class="flex items-center justify-between p-3 bg-white hover:bg-green-50 rounded-lg transition duration-150">
+                        <span class="font-bold text-gray-700">{{ month }}</span>
                         <div class="text-right">
-                            <span class="font-bold text-green-600">{{ calories }} Kcal</span>
-                            <div class="w-32 bg-gray-200 rounded-full h-2 mt-1">
-                                <div class="bg-green-500 h-2 rounded-full"
-                                    style="width: {{ (calories / (monthly_summary_calories.values()|max) * 100)|round(1) if monthly_summary_calories.values()|max > 0 else 0 }}%">
+                            <span class="font-extrabold text-lg text-green-600">{{ calories }} Kcal</span>
+                            <div class="w-24 sm:w-32 bg-gray-200 rounded-full h-2 mt-1">
+                                <div class="bg-green-500 h-2 rounded-full shadow-md"
+                                    style="width: {{ (calories / max_calories * 100)|round(1) if max_calories > 0 else 0 }}%">
                                 </div>
                             </div>
                         </div>
@@ -266,80 +337,183 @@
                     {% endfor %}
                 </div>
                 {% else %}
-                <div class="text-center py-8 text-gray-500">
-                    <span class="text-4xl">📅</span>
-                    <p class="mt-2">No hay datos mensuales aún</p>
+                <div class="text-center py-10 text-gray-500">
+                    <span class="text-5xl">🟢</span>
+                    <p class="mt-3 text-lg font-medium">No hay datos mensuales aún. ¡Espera al próximo mes!</p>
                 </div>
                 {% endif %}
             </div>
         </div>
     </div>
 
-    <!-- Logros y metas -->
-    <div class="card bg-gradient-to-r from-purple-50 to-pink-50 border-purple-200">
-        <div class="card-header">
-            <h3 class="card-title">🏆 Tus Logros</h3>
+    <!-- Logros y metas (Separado y más destacado) -->
+    <div class="card bg-gradient-to-tr from-purple-100 to-pink-100 border-purple-300 shadow-2xl p-8 my-10">
+        <div class="card-header border-purple-300">
+            <h3 class="text-2xl font-extrabold text-purple-800">🏆 Tus Logros Destacados</h3>
+            <p class="text-purple-600">Celebra tus hitos personales.</p>
         </div>
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div class="text-center p-4">
-                <div class="text-4xl mb-2">🔥</div>
-                <h4 class="font-semibold text-purple-700">Racha Actual</h4>
-                <p class="text-2xl font-bold">{{ current_streak if current_streak is defined else 0 }} días</p>
-                <p class="text-sm text-purple-600">¡Sigue así!</p>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <!-- Racha Actual -->
+            <div class="text-center p-5 bg-white rounded-xl shadow-md border-b-4 border-purple-500">
+                <div class="text-4xl mb-3">🔥</div>
+                <h4 class="font-semibold text-purple-700 text-sm uppercase">Racha Actual</h4>
+                <p class="text-3xl font-extrabold text-purple-800 mt-1">{{ current_streak if current_streak is defined else 0 }} días</p>
+                <p class="text-xs text-gray-500 mt-1">¡Mantén el impulso!</p>
             </div>
-            <div class="text-center p-4">
-                <div class="text-4xl mb-2">📈</div>
-                <h4 class="font-semibold text-purple-700">Mejor Día</h4>
-                <p class="text-2xl font-bold">{{ best_day_calories if best_day_calories is defined else 0 }} Kcal</p>
-                <p class="text-sm text-purple-600">{{ best_day_date if best_day_date is defined else 'Aún no' }}</p>
+            <!-- Mejor Día -->
+            <div class="text-center p-5 bg-white rounded-xl shadow-md border-b-4 border-pink-500">
+                <div class="text-4xl mb-3">🚀</div>
+                <h4 class="font-semibold text-pink-700 text-sm uppercase">Mejor Día (Kcal)</h4>
+                <p class="text-3xl font-extrabold text-pink-800 mt-1">{{ best_day_calories|int if best_day_calories is defined else 0 }} Kcal</p>
+                <p class="text-xs text-gray-500 mt-1">{{ best_day_date if best_day_date is defined and best_day_date else 'Aún no registrado' }}</p>
             </div>
-            <div class="text-center p-4">
-                <div class="text-4xl mb-2">💪</div>
-                <h4 class="font-semibold text-purple-700">Ejercicio Favorito</h4>
-                <p class="text-2xl font-bold">{{ favorite_exercise if favorite_exercise is defined else 'Ninguno' }}</p>
-                <p class="text-sm text-purple-600">Más realizado</p>
+            <!-- Ejercicio Favorito -->
+            <div class="text-center p-5 bg-white rounded-xl shadow-md border-b-4 border-indigo-500">
+                <div class="text-4xl mb-3">🥇</div>
+                <h4 class="font-semibold text-indigo-700 text-sm uppercase">Ejercicio Más Realizado</h4>
+                <p class="text-3xl font-extrabold text-indigo-800 mt-1">{{ favorite_exercise if favorite_exercise is defined and favorite_exercise else 'Ninguno' }}</p>
+                <p class="text-xs text-gray-500 mt-1">Tu zona de confort</p>
             </div>
         </div>
     </div>
 
     <!-- Call to Action -->
-    <div class="text-center mt-10 p-8 bg-gray-50 rounded-xl">
-        <h3 class="text-2xl font-bold text-gray-800 mb-2">¡Sigue Mejorando!</h3>
-        <p class="text-gray-600 mb-6">Cada ejercicio te acerca a tus metas. ¡No te detengas!</p>
-        <div class="space-x-4">
+    <div class="text-center mt-12 p-10 bg-white rounded-2xl shadow-inner border border-gray-200">
+        <h3 class="text-3xl font-extrabold text-gray-800 mb-2">¡Sigue Mejorando! 💪</h3>
+        <p class="text-gray-600 mb-8 text-lg">Revisa tus estadísticas y traza tu próximo objetivo.</p>
+        <div class="flex flex-col sm:flex-row justify-center space-y-4 sm:space-y-0 sm:space-x-4">
             <a href="{{ url_for('exercises.register_exercise') }}"
-                class="submit-button bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700">
-                ➕ Registrar Nuevo Ejercicio
+                class="submit-button bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 shadow-green-400/50">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2" viewBox="0 0 20 20" fill="currentColor">
+                    <path fill-rule="evenodd" d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z" clip-rule="evenodd" />
+                </svg>
+                Registrar Nuevo Ejercicio
             </a>
-            <a href="{{ url_for('dashboard.index') }}" class="submit-button bg-gray-600 hover:bg-gray-700">
-                📊 Ver Dashboard
+            <a href="{{ url_for('dashboard.index') }}" 
+                class="submit-button bg-gray-500 hover:bg-gray-600 shadow-gray-400/50">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 10v11h6V10H3zm10 11h6V7h-6v14zm10 0h6V3h-6v18z" />
+                </svg>
+                Volver al Dashboard
             </a>
         </div>
     </div>
 </div>
 
-<!-- Scripts -->
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-<script src="{{ url_for('static', filename='js/stats.js') }}"></script>
+<!-- Scripts de inicialización de Chart.js -->
 <script>
-    // Pasar datos desde Flask a JavaScript
-    const chartData = {
-        labels: {{ chart_labels | tojson }},
-        calories: {{ chart_data | tojson }},
-        exercises: [] // No disponible en el backend actual
-    };
+    // Helper function for Chart.js initialization (assumes stats.js exists and defines initializeCharts)
+    // NOTE: If you are embedding this in a production Flask app, ensure 'stats.js' is correctly linked.
+    
+    // Paso 1: Mapear los datos de Flask a variables JS
+    const chartLabels = {{ chart_labels | tojson }};
+    const chartCalories = {{ chart_data | tojson }};
 
     const exerciseDistribution = {
         'Sentadillas': {{ lifetime_totals.total_squats }},
         'Zancadas': {{ lifetime_totals.total_lunges }},
         'Flexiones': {{ lifetime_totals.total_pushups }},
         'Elevación de Talones': {{ lifetime_totals.total_calf_raises }},
-        'Plancha': {{ lifetime_totals.total_plank_duration // 60 }} // Convertir a minutos
+        'Plancha (Min)': {{ lifetime_totals.total_plank_duration // 60 }}
     };
+
+    /**
+     * Inicializa los gráficos de Chart.js.
+     * Esta función normalmente estaría en un archivo externo (stats.js), 
+     * pero la incluimos para que la lógica se vea aquí.
+     */
+    function initializeCharts(labels, calories, distribution) {
+        
+        // --- Gráfico de Calorías Diarias (Línea) ---
+        const dailyCtx = document.getElementById('dailyChart');
+        if (dailyCtx) {
+            new Chart(dailyCtx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Kcal Quemadas',
+                        data: calories,
+                        backgroundColor: 'rgba(59, 130, 246, 0.7)', // blue-500
+                        borderColor: 'rgba(37, 99, 235, 1)', // blue-600
+                        borderWidth: 1,
+                        borderRadius: 4,
+                        hoverBackgroundColor: 'rgba(99, 102, 241, 1)', // indigo-500
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        title: { display: false }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            grid: { display: false },
+                            title: { display: true, text: 'Kcal' }
+                        },
+                        x: {
+                            grid: { display: false },
+                            ticks: { maxRotation: 45, minRotation: 45 }
+                        }
+                    }
+                }
+            });
+        }
+
+
+        // --- Gráfico de Distribución de Ejercicios (Dona) ---
+        const distributionCtx = document.getElementById('exerciseDistributionChart');
+        const distLabels = Object.keys(distribution).filter(key => distribution[key] > 0);
+        const distData = Object.values(distribution).filter(value => value > 0);
+
+        const backgroundColors = [
+            'rgba(59, 130, 246, 0.8)',   // blue
+            'rgba(16, 185, 129, 0.8)',  // green
+            'rgba(239, 68, 68, 0.8)',   // red
+            'rgba(168, 85, 247, 0.8)',  // purple
+            'rgba(249, 115, 22, 0.8)'   // orange
+        ];
+
+        if (distributionCtx && distData.length > 0) {
+            new Chart(distributionCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: distLabels,
+                    datasets: [{
+                        label: 'Total Realizado',
+                        data: distData,
+                        backgroundColor: backgroundColors.slice(0, distData.length),
+                        hoverOffset: 10,
+                        borderWidth: 2,
+                        borderColor: '#ffffff',
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'right' },
+                        title: { display: false }
+                    }
+                }
+            });
+        } else if (distributionCtx) {
+            // Mostrar mensaje si no hay datos para el gráfico
+            distributionCtx.style.display = 'flex';
+            distributionCtx.style.alignItems = 'center';
+            distributionCtx.style.justifyContent = 'center';
+            distributionCtx.innerHTML = '<p class="text-lg text-gray-500">Aún no hay suficientes datos para el gráfico de distribución.</p>';
+        }
+    }
+
 
     // Inicializar gráficos cuando el DOM esté listo
     document.addEventListener('DOMContentLoaded', function () {
-        initializeCharts(chartData, exerciseDistribution);
+        // Ejecutar con los datos mapeados
+        initializeCharts(chartLabels, chartCalories, exerciseDistribution);
     });
 </script>
 {% endblock %}
