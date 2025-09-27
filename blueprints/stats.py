@@ -15,35 +15,37 @@ def get_quito_time():
     return datetime.now(QUITO_TZ)
 
 def get_date_range_utc(date_quito):
-    """Convierte una fecha de Quito a rango UTC para consultas SQL.
-    Abarca desde el inicio del día hasta el final del día en Quito time.
-    """
-    # Inicio del día en Quito
+    """Convierte una fecha de Quito a rango UTC para consultas SQL"""
     inicio_quito = datetime.combine(date_quito, datetime.min.time(), tzinfo=QUITO_TZ)
-    # Fin del día en Quito
     fin_quito = datetime.combine(date_quito, datetime.max.time(), tzinfo=QUITO_TZ)
-    
-    # Convertir a UTC para la consulta de la base de datos
     return inicio_quito.astimezone(timezone.utc), fin_quito.astimezone(timezone.utc)
 
-# Función auxiliar para obtener datos agregados para un día específico
-def get_daily_exercise_summary(user_id, target_date_quito, conn, cur):
-    """Obtiene resumen diario usando fecha de Quito"""
-    daily_summary = {
-        'total_calories': 0.0,
+def empty_stats():
+    return {
+        'total_calories': 0,
         'total_squats': 0,
         'total_lunges': 0,
         'total_pushups': 0,
         'total_calf_raises': 0,
-        'total_plank_duration': 0 # en segundos
+        'total_plank_duration': 0,
+        'total_bicep_curls': 0,
+        'total_bent_over_rows': 0,
+        'total_military_press': 0,
+        'total_tricep_extensions': 0,
+        'total_sit_ups': 0,
+        'total_reverse_crunches': 0
     }
+
+# Función auxiliar para obtener datos agregados para un día específico
+def get_daily_exercise_summary(user_id, target_date_quito, conn, cur):
+    """Obtiene resumen diario usando fecha de Quito"""
+    daily_summary = empty_stats()
 
     # Convertir fecha Quito a rango UTC para consulta
     inicio_utc, fin_utc = get_date_range_utc(target_date_quito)
 
     # Helper para obtener sumas de un ejercicio y sus calorías para un día
     def fetch_sums(table_name, count_col, user_id, inicio_utc, fin_utc):
-        """Ejecuta una consulta para obtener la suma de repeticiones/duración y calorías."""
         cur.execute(f"""
             SELECT COALESCE(SUM({count_col}), 0), COALESCE(SUM(calories_burned), 0.0) 
             FROM {table_name} 
@@ -51,7 +53,7 @@ def get_daily_exercise_summary(user_id, target_date_quito, conn, cur):
         """, (user_id, inicio_utc, fin_utc))
         return cur.fetchone()
 
-    # Obtener datos para cada tipo de ejercicio
+    # Ejercicios originales
     squats_result = fetch_sums('squat_entries', 'squats_count', user_id, inicio_utc, fin_utc)
     daily_summary['total_squats'] = squats_result[0]
     daily_summary['total_calories'] += float(squats_result[1])
@@ -72,6 +74,31 @@ def get_daily_exercise_summary(user_id, target_date_quito, conn, cur):
     daily_summary['total_plank_duration'] = plank_result[0]
     daily_summary['total_calories'] += float(plank_result[1])
 
+    # Nuevos ejercicios
+    bicep_curls_result = fetch_sums('bicep_curl_entries', 'repetitions', user_id, inicio_utc, fin_utc)
+    daily_summary['total_bicep_curls'] = bicep_curls_result[0]
+    daily_summary['total_calories'] += float(bicep_curls_result[1])
+
+    bent_over_rows_result = fetch_sums('bent_over_row_entries', 'repetitions', user_id, inicio_utc, fin_utc)
+    daily_summary['total_bent_over_rows'] = bent_over_rows_result[0]
+    daily_summary['total_calories'] += float(bent_over_rows_result[1])
+
+    military_press_result = fetch_sums('military_press_entries', 'repetitions', user_id, inicio_utc, fin_utc)
+    daily_summary['total_military_press'] = military_press_result[0]
+    daily_summary['total_calories'] += float(military_press_result[1])
+
+    tricep_extensions_result = fetch_sums('tricep_extension_entries', 'repetitions', user_id, inicio_utc, fin_utc)
+    daily_summary['total_tricep_extensions'] = tricep_extensions_result[0]
+    daily_summary['total_calories'] += float(tricep_extensions_result[1])
+
+    sit_ups_result = fetch_sums('sit_up_entries', 'repetitions', user_id, inicio_utc, fin_utc)
+    daily_summary['total_sit_ups'] = sit_ups_result[0]
+    daily_summary['total_calories'] += float(sit_ups_result[1])
+
+    reverse_crunches_result = fetch_sums('reverse_crunch_entries', 'repetitions', user_id, inicio_utc, fin_utc)
+    daily_summary['total_reverse_crunches'] = reverse_crunches_result[0]
+    daily_summary['total_calories'] += float(reverse_crunches_result[1])
+
     daily_summary['total_calories'] = round(daily_summary['total_calories'], 2)
     return daily_summary
 
@@ -81,7 +108,6 @@ def get_weekly_stats(user_id, inicio_semana_utc, fin_semana_utc):
     try:
         cur = conn.cursor()
         
-        # Consulta para sumar todas las métricas de los diferentes ejercicios en un solo rango
         cur.execute("""
             SELECT 
                 COALESCE(SUM(calories_burned), 0) as total_calories,
@@ -89,37 +115,66 @@ def get_weekly_stats(user_id, inicio_semana_utc, fin_semana_utc):
                 COALESCE(SUM(lunges_count), 0) as total_lunges,
                 COALESCE(SUM(pushups_count), 0) as total_pushups,
                 COALESCE(SUM(calf_raises_count), 0) as total_calf_raises,
-                COALESCE(SUM(plank_duration), 0) as total_plank_duration
+                COALESCE(SUM(plank_duration), 0) as total_plank_duration,
+                COALESCE(SUM(bicep_curls), 0) as total_bicep_curls,
+                COALESCE(SUM(bent_over_rows), 0) as total_bent_over_rows,
+                COALESCE(SUM(military_press), 0) as total_military_press,
+                COALESCE(SUM(tricep_extensions), 0) as total_tricep_extensions,
+                COALESCE(SUM(sit_ups), 0) as total_sit_ups,
+                COALESCE(SUM(reverse_crunches), 0) as total_reverse_crunches
             FROM (
-                SELECT calories_burned, squats_count, 0 as lunges_count, 0 as pushups_count, 0 as calf_raises_count, 0 as plank_duration
+                SELECT calories_burned, squats_count, 0 as lunges_count, 0 as pushups_count, 
+                       0 as calf_raises_count, 0 as plank_duration, 0 as bicep_curls,
+                       0 as bent_over_rows, 0 as military_press, 0 as tricep_extensions,
+                       0 as sit_ups, 0 as reverse_crunches
                 FROM squat_entries WHERE user_id = %s AND timestamp BETWEEN %s AND %s
                 UNION ALL
-                SELECT calories_burned, 0, lunges_count, 0, 0, 0
+                SELECT calories_burned, 0, lunges_count, 0, 0, 0, 0, 0, 0, 0, 0, 0
                 FROM lunge_entries WHERE user_id = %s AND timestamp BETWEEN %s AND %s
                 UNION ALL
-                SELECT calories_burned, 0, 0, pushups_count, 0, 0
+                SELECT calories_burned, 0, 0, pushups_count, 0, 0, 0, 0, 0, 0, 0, 0
                 FROM pushup_entries WHERE user_id = %s AND timestamp BETWEEN %s AND %s
                 UNION ALL
-                SELECT calories_burned, 0, 0, 0, calf_raises_count, 0
+                SELECT calories_burned, 0, 0, 0, calf_raises_count, 0, 0, 0, 0, 0, 0, 0
                 FROM calf_raise_entries WHERE user_id = %s AND timestamp BETWEEN %s AND %s
                 UNION ALL
-                SELECT calories_burned, 0, 0, 0, 0, duration_seconds
+                SELECT calories_burned, 0, 0, 0, 0, duration_seconds, 0, 0, 0, 0, 0, 0
                 FROM plank_entries WHERE user_id = %s AND timestamp BETWEEN %s AND %s
+                UNION ALL
+                SELECT calories_burned, 0, 0, 0, 0, 0, repetitions, 0, 0, 0, 0, 0
+                FROM bicep_curl_entries WHERE user_id = %s AND timestamp BETWEEN %s AND %s
+                UNION ALL
+                SELECT calories_burned, 0, 0, 0, 0, 0, 0, repetitions, 0, 0, 0, 0
+                FROM bent_over_row_entries WHERE user_id = %s AND timestamp BETWEEN %s AND %s
+                UNION ALL
+                SELECT calories_burned, 0, 0, 0, 0, 0, 0, 0, repetitions, 0, 0, 0
+                FROM military_press_entries WHERE user_id = %s AND timestamp BETWEEN %s AND %s
+                UNION ALL
+                SELECT calories_burned, 0, 0, 0, 0, 0, 0, 0, 0, repetitions, 0, 0
+                FROM tricep_extension_entries WHERE user_id = %s AND timestamp BETWEEN %s AND %s
+                UNION ALL
+                SELECT calories_burned, 0, 0, 0, 0, 0, 0, 0, 0, 0, repetitions, 0
+                FROM sit_up_entries WHERE user_id = %s AND timestamp BETWEEN %s AND %s
+                UNION ALL
+                SELECT calories_burned, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, repetitions
+                FROM reverse_crunch_entries WHERE user_id = %s AND timestamp BETWEEN %s AND %s
             ) as combined
-        """, (user_id, inicio_semana_utc, fin_semana_utc) * 5)
+        """, (user_id, inicio_semana_utc, fin_semana_utc) * 11)
         
         result = cur.fetchone()
-        
-        if result is None:
-             return empty_stats()
-             
         return {
-            'total_calories': round(float(result[0]), 2) if result[0] else 0,
+            'total_calories': float(result[0]) if result[0] else 0,
             'total_squats': result[1] or 0,
             'total_lunges': result[2] or 0,
             'total_pushups': result[3] or 0,
             'total_calf_raises': result[4] or 0,
-            'total_plank_duration': result[5] or 0
+            'total_plank_duration': result[5] or 0,
+            'total_bicep_curls': result[6] or 0,
+            'total_bent_over_rows': result[7] or 0,
+            'total_military_press': result[8] or 0,
+            'total_tricep_extensions': result[9] or 0,
+            'total_sit_ups': result[10] or 0,
+            'total_reverse_crunches': result[11] or 0
         }
         
     except Exception as e:
@@ -129,21 +184,9 @@ def get_weekly_stats(user_id, inicio_semana_utc, fin_semana_utc):
         if conn:
             conn.close()
 
-def empty_stats():
-    """Retorna un diccionario de estadísticas con valores cero."""
-    return {
-        'total_calories': 0.0,
-        'total_squats': 0,
-        'total_lunges': 0,
-        'total_pushups': 0,
-        'total_calf_raises': 0,
-        'total_plank_duration': 0
-    }
-
 @stats_bp.route('/')
 @login_required
 def progress():
-    """Ruta principal para mostrar el progreso y las estadísticas del usuario."""
     user_id = g.user['id']
     conn = None
     cur = None
@@ -154,21 +197,18 @@ def progress():
     ayer_quito = hoy_quito - timedelta(days=1)
     
     # Calcular rangos de fechas en Quito
-    # Nota: No necesitamos los rangos UTC aquí, solo los usamos dentro de las funciones de resumen diario/semanal
+    hoy_inicio_utc, hoy_fin_utc = get_date_range_utc(hoy_quito)
+    ayer_inicio_utc, ayer_fin_utc = get_date_range_utc(ayer_quito)
     
     # Calcular semana actual (Lunes a Domingo)
-    # hoy_quito.weekday() = 0 para Lunes, 6 para Domingo
     inicio_semana_actual_quito = hoy_quito - timedelta(days=hoy_quito.weekday())
-    # El final de la semana actual es hoy, hasta el final del día
-    fin_semana_actual_quito = hoy_quito 
-    
+    fin_semana_actual_quito = hoy_quito
     semana_actual_inicio_utc, _ = get_date_range_utc(inicio_semana_actual_quito)
-    # Para la semana actual, el fin es el fin del día de 'hoy' en Quito
     _, semana_actual_fin_utc = get_date_range_utc(fin_semana_actual_quito)
     
     # Calcular semana pasada
     inicio_semana_pasada_quito = inicio_semana_actual_quito - timedelta(weeks=1)
-    fin_semana_pasada_quito = inicio_semana_pasada_quito + timedelta(days=6) # Domingo de la semana pasada
+    fin_semana_pasada_quito = inicio_semana_pasada_quito + timedelta(days=6)
     semana_pasada_inicio_utc, _ = get_date_range_utc(inicio_semana_pasada_quito)
     _, semana_pasada_fin_utc = get_date_range_utc(fin_semana_pasada_quito)
     
@@ -181,34 +221,45 @@ def progress():
     current_week_stats = empty_stats()
     last_week_stats = empty_stats()
     
-    # Datos para gráficos (últimos 30 días)
+    # Datos para gráficos
     chart_labels = []
     chart_data = []
-    
+
     try:
         conn = get_db_connection()
         cur = conn.cursor()
 
         # --- Obtener totales de por vida ---
-        # Sumar calorías de por vida (más eficiente sumar todos los totales)
-        cur.execute("""
-            SELECT COALESCE(SUM(calories_burned), 0.0) FROM squat_entries WHERE user_id = %s
-            UNION ALL
-            SELECT COALESCE(SUM(calories_burned), 0.0) FROM lunge_entries WHERE user_id = %s
-            UNION ALL
-            SELECT COALESCE(SUM(calories_burned), 0.0) FROM pushup_entries WHERE user_id = %s
-            UNION ALL
-            SELECT COALESCE(SUM(calories_burned), 0.0) FROM calf_raise_entries WHERE user_id = %s
-            UNION ALL
-            SELECT COALESCE(SUM(calories_burned), 0.0) FROM plank_entries WHERE user_id = %s
-        """, (user_id, user_id, user_id, user_id, user_id))
+        # Ejercicios originales
+        cur.execute("SELECT COALESCE(SUM(calories_burned), 0.0) FROM squat_entries WHERE user_id = %s", (user_id,))
+        lifetime_totals['total_calories'] += float(cur.fetchone()[0])
+        cur.execute("SELECT COALESCE(SUM(calories_burned), 0.0) FROM lunge_entries WHERE user_id = %s", (user_id,))
+        lifetime_totals['total_calories'] += float(cur.fetchone()[0])
+        cur.execute("SELECT COALESCE(SUM(calories_burned), 0.0) FROM pushup_entries WHERE user_id = %s", (user_id,))
+        lifetime_totals['total_calories'] += float(cur.fetchone()[0])
+        cur.execute("SELECT COALESCE(SUM(calories_burned), 0.0) FROM calf_raise_entries WHERE user_id = %s", (user_id,))
+        lifetime_totals['total_calories'] += float(cur.fetchone()[0])
+        cur.execute("SELECT COALESCE(SUM(calories_burned), 0.0) FROM plank_entries WHERE user_id = %s", (user_id,))
+        lifetime_totals['total_calories'] += float(cur.fetchone()[0])
         
-        lifetime_calories_results = cur.fetchall()
-        for cal_sum in lifetime_calories_results:
-            lifetime_totals['total_calories'] += float(cal_sum[0])
+        # Nuevos ejercicios
+        cur.execute("SELECT COALESCE(SUM(calories_burned), 0.0) FROM bicep_curl_entries WHERE user_id = %s", (user_id,))
+        lifetime_totals['total_calories'] += float(cur.fetchone()[0])
+        cur.execute("SELECT COALESCE(SUM(calories_burned), 0.0) FROM bent_over_row_entries WHERE user_id = %s", (user_id,))
+        lifetime_totals['total_calories'] += float(cur.fetchone()[0])
+        cur.execute("SELECT COALESCE(SUM(calories_burned), 0.0) FROM military_press_entries WHERE user_id = %s", (user_id,))
+        lifetime_totals['total_calories'] += float(cur.fetchone()[0])
+        cur.execute("SELECT COALESCE(SUM(calories_burned), 0.0) FROM tricep_extension_entries WHERE user_id = %s", (user_id,))
+        lifetime_totals['total_calories'] += float(cur.fetchone()[0])
+        cur.execute("SELECT COALESCE(SUM(calories_burned), 0.0) FROM sit_up_entries WHERE user_id = %s", (user_id,))
+        lifetime_totals['total_calories'] += float(cur.fetchone()[0])
+        cur.execute("SELECT COALESCE(SUM(calories_burned), 0.0) FROM reverse_crunch_entries WHERE user_id = %s", (user_id,))
+        lifetime_totals['total_calories'] += float(cur.fetchone()[0])
+        
         lifetime_totals['total_calories'] = round(lifetime_totals['total_calories'], 2)
 
         # Sumar repeticiones/duraciones de por vida
+        # Ejercicios originales
         cur.execute("SELECT COALESCE(SUM(squats_count), 0) FROM squat_entries WHERE user_id = %s", (user_id,))
         lifetime_totals['total_squats'] = cur.fetchone()[0]
         cur.execute("SELECT COALESCE(SUM(lunges_count), 0) FROM lunge_entries WHERE user_id = %s", (user_id,))
@@ -219,8 +270,22 @@ def progress():
         lifetime_totals['total_calf_raises'] = cur.fetchone()[0]
         cur.execute("SELECT COALESCE(SUM(duration_seconds), 0) FROM plank_entries WHERE user_id = %s", (user_id,))
         lifetime_totals['total_plank_duration'] = cur.fetchone()[0]
+        
+        # Nuevos ejercicios
+        cur.execute("SELECT COALESCE(SUM(repetitions), 0) FROM bicep_curl_entries WHERE user_id = %s", (user_id,))
+        lifetime_totals['total_bicep_curls'] = cur.fetchone()[0]
+        cur.execute("SELECT COALESCE(SUM(repetitions), 0) FROM bent_over_row_entries WHERE user_id = %s", (user_id,))
+        lifetime_totals['total_bent_over_rows'] = cur.fetchone()[0]
+        cur.execute("SELECT COALESCE(SUM(repetitions), 0) FROM military_press_entries WHERE user_id = %s", (user_id,))
+        lifetime_totals['total_military_press'] = cur.fetchone()[0]
+        cur.execute("SELECT COALESCE(SUM(repetitions), 0) FROM tricep_extension_entries WHERE user_id = %s", (user_id,))
+        lifetime_totals['total_tricep_extensions'] = cur.fetchone()[0]
+        cur.execute("SELECT COALESCE(SUM(repetitions), 0) FROM sit_up_entries WHERE user_id = %s", (user_id,))
+        lifetime_totals['total_sit_ups'] = cur.fetchone()[0]
+        cur.execute("SELECT COALESCE(SUM(repetitions), 0) FROM reverse_crunch_entries WHERE user_id = %s", (user_id,))
+        lifetime_totals['total_reverse_crunches'] = cur.fetchone()[0]
 
-        # --- Obtener calorías quemadas por semana/mes (para históricos) ---
+        # --- Obtener calorías quemadas por semana/mes ---
         cur.execute("""
             SELECT timestamp, calories_burned FROM squat_entries WHERE user_id = %s
             UNION ALL
@@ -231,8 +296,21 @@ def progress():
             SELECT timestamp, calories_burned FROM calf_raise_entries WHERE user_id = %s
             UNION ALL
             SELECT timestamp, calories_burned FROM plank_entries WHERE user_id = %s
+            UNION ALL
+            SELECT timestamp, calories_burned FROM bicep_curl_entries WHERE user_id = %s
+            UNION ALL
+            SELECT timestamp, calories_burned FROM bent_over_row_entries WHERE user_id = %s
+            UNION ALL
+            SELECT timestamp, calories_burned FROM military_press_entries WHERE user_id = %s
+            UNION ALL
+            SELECT timestamp, calories_burned FROM tricep_extension_entries WHERE user_id = %s
+            UNION ALL
+            SELECT timestamp, calories_burned FROM sit_up_entries WHERE user_id = %s
+            UNION ALL
+            SELECT timestamp, calories_burned FROM reverse_crunch_entries WHERE user_id = %s
             ORDER BY timestamp;
-        """, (user_id, user_id, user_id, user_id, user_id))
+        """, (user_id, user_id, user_id, user_id, user_id, user_id, user_id, user_id, user_id, user_id, user_id))
+
         all_calorie_entries = cur.fetchall()
 
         for timestamp_utc, calories in all_calorie_entries:
@@ -241,9 +319,9 @@ def progress():
                 # Convertir UTC a Quito para agrupaciones
                 timestamp_quito = timestamp_utc.astimezone(QUITO_TZ)
 
-                # Resumen semanal (considerando Lunes como inicio, Monday is 0)
+                # Resumen semanal (considerando Lunes como inicio)
                 week_start_date = timestamp_quito.date() - timedelta(days=timestamp_quito.weekday())
-                week_key = week_start_date.strftime('%Y-%m-%d') # Llave: fecha de inicio de semana (Lunes)
+                week_key = week_start_date.strftime('%Y-%m-%d')
                 weekly_summary_calories[week_key] += cal_value
 
                 # Resumen mensual
@@ -255,7 +333,7 @@ def progress():
         monthly_summary_calories = {k: round(v, 2) for k, v in sorted(monthly_summary_calories.items(), reverse=True)}
 
         # --- Datos para gráfico de últimos 30 días ---
-        for i in range(29, -1, -1): # 29 días atrás hasta hoy (0)
+        for i in range(29, -1, -1):
             fecha_quito = hoy_quito - timedelta(days=i)
             chart_labels.append(fecha_quito.strftime('%d/%m'))
             
@@ -269,13 +347,19 @@ def progress():
                     UNION ALL SELECT calories_burned FROM pushup_entries WHERE user_id = %s AND timestamp BETWEEN %s AND %s
                     UNION ALL SELECT calories_burned FROM calf_raise_entries WHERE user_id = %s AND timestamp BETWEEN %s AND %s
                     UNION ALL SELECT calories_burned FROM plank_entries WHERE user_id = %s AND timestamp BETWEEN %s AND %s
+                    UNION ALL SELECT calories_burned FROM bicep_curl_entries WHERE user_id = %s AND timestamp BETWEEN %s AND %s
+                    UNION ALL SELECT calories_burned FROM bent_over_row_entries WHERE user_id = %s AND timestamp BETWEEN %s AND %s
+                    UNION ALL SELECT calories_burned FROM military_press_entries WHERE user_id = %s AND timestamp BETWEEN %s AND %s
+                    UNION ALL SELECT calories_burned FROM tricep_extension_entries WHERE user_id = %s AND timestamp BETWEEN %s AND %s
+                    UNION ALL SELECT calories_burned FROM sit_up_entries WHERE user_id = %s AND timestamp BETWEEN %s AND %s
+                    UNION ALL SELECT calories_burned FROM reverse_crunch_entries WHERE user_id = %s AND timestamp BETWEEN %s AND %s
                 ) AS all_calories
-            """, (user_id, dia_inicio_utc, dia_fin_utc) * 5)
+            """, (user_id, dia_inicio_utc, dia_fin_utc) * 11)
             
             calorias_dia = round(float(cur.fetchone()[0]), 2)
             chart_data.append(calorias_dia)
 
-        # --- Obtener estadísticas diarias y semanales ---
+        # --- Obtener estadísticas actuales ---
         daily_stats_today = get_daily_exercise_summary(user_id, hoy_quito, conn, cur)
         daily_stats_yesterday = get_daily_exercise_summary(user_id, ayer_quito, conn, cur)
         current_week_stats = get_weekly_stats(user_id, semana_actual_inicio_utc, semana_actual_fin_utc)
@@ -294,17 +378,17 @@ def progress():
             conn.close()
 
     return render_template('progress.html', 
-                            lifetime_totals=lifetime_totals,
-                            weekly_summary_calories=weekly_summary_calories,
-                            monthly_summary_calories=monthly_summary_calories,
-                            daily_stats_today=daily_stats_today,
-                            daily_stats_yesterday=daily_stats_yesterday,
-                            current_week_stats=current_week_stats,
-                            last_week_stats=last_week_stats,
-                            chart_labels=chart_labels,
-                            chart_data=chart_data,
-                            # Pasar fechas de Quito para debug
-                            hoy_quito=hoy_quito,
-                            ayer_quito=ayer_quito,
-                            inicio_semana_actual_quito=inicio_semana_actual_quito,
-                            fin_semana_actual_quito=fin_semana_actual_quito)
+                           lifetime_totals=lifetime_totals,
+                           weekly_summary_calories=weekly_summary_calories,
+                           monthly_summary_calories=monthly_summary_calories,
+                           daily_stats_today=daily_stats_today,
+                           daily_stats_yesterday=daily_stats_yesterday,
+                           current_week_stats=current_week_stats,
+                           last_week_stats=last_week_stats,
+                           chart_labels=chart_labels,
+                           chart_data=chart_data,
+                           # Pasar fechas de Quito para debug
+                           hoy_quito=hoy_quito,
+                           ayer_quito=ayer_quito,
+                           inicio_semana_actual_quito=inicio_semana_actual_quito,
+                           fin_semana_actual_quito=fin_semana_actual_quito)
