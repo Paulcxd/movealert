@@ -85,7 +85,6 @@ def login():
 
             if user_data is None:
                 error = 'Nombre de usuario incorrecto.'
-            # ¡CORRECCIÓN AQUÍ! Usar verify_password
             elif not verify_password(user_data[2], password): # user_data[2] es password_hash
                 error = 'Contraseña incorrecta.'
 

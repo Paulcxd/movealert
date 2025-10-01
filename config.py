@@ -6,7 +6,7 @@ class Config:
     SECRET_KEY = os.environ.get('FLASK_SECRET_KEY', 'un_super_secreto_para_movealert_cambia_esto_ya')
     DB_NAME = os.environ.get('DB_NAME', 'movealert_db')
     DB_USER = os.environ.get('DB_USER', 'movealert_user')
-    DB_PASSWORD = os.environ.get('DB_PASSWORD', 'movealert') # Tu contraseña real
+    DB_PASSWORD = os.environ.get('DB_PASSWORD', 'movealert') 
     DB_HOST = os.environ.get('DB_HOST', 'localhost')
     DB_PORT = os.environ.get('DB_PORT', '5432')
 
