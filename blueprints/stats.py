@@ -193,7 +193,7 @@ def get_daily_exercise_summary(user_id, target_date_quito, conn, cur):
 
     # Ejercicios cardiovasculares y otros - CORREGIDOS
     # Peso muerto
-    dumbbell_deadlift_result = fetch_sums('dumbbell_deadlift_entries', 'repetitions', user_id, inicio_utc, fin_utc)
+    dumbbell_deadlift_result = fetch_sums('dumbbell_deadlift_entries', 'dumbbell_deadlifts_count', user_id, inicio_utc, fin_utc)
     daily_summary['total_calories'] += float(dumbbell_deadlift_result[1])
 
     # Caminata - usar duration_minutes
