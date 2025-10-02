@@ -390,32 +390,34 @@
     // Pasar datos desde Flask a JavaScript
     const chartData = {
         labels: {{ chart_labels | tojson }},
-    caloriesBurned: { { chart_data_calories_burned | tojson } },
-    caloriesConsumed: { { chart_data_calories_consumed | tojson } },
-    netCalories: { { chart_data_net_calories | tojson } },
-    bmr: { { chart_data_bmr | tojson } },
-    exercise: { { chart_data_exercise | tojson } }
+        caloriesBurned: {{ chart_data_calories_burned | tojson }},
+        caloriesConsumed: {{ chart_data_calories_consumed | tojson }},
+        netCalories: {{ chart_data_net_calories | tojson }},
+        bmr: {{ chart_data_bmr | tojson }},
+        exercise: {{ chart_data_exercise | tojson }}
     };
 
     const exerciseDistribution = {
         'Sentadillas': {{ lifetime_totals.total_squats }},
-    'Zancadas': { { lifetime_totals.total_lunges } },
-    'Flexiones': { { lifetime_totals.total_pushups } },
-    'Elevación de Talones': { { lifetime_totals.total_calf_raises } },
-    'Plancha': {
-        {
-            lifetime_totals.total_plank_duration // 60 }},
-            'Curl de Bíceps': { { lifetime_totals.total_bicep_curls } },
-            'Remo Inclinado': { { lifetime_totals.total_bent_over_rows } },
-            'Press Militar': { { lifetime_totals.total_military_press } },
-            'Extensión de Codo': { { lifetime_totals.total_tricep_extensions } },
-            'Elevación de Tronco': { { lifetime_totals.total_sit_ups } },
-            'Crunch Invertido': { { lifetime_totals.total_reverse_crunches } }
-        };
+        'Zancadas': {{ lifetime_totals.total_lunges }},
+        'Flexiones': {{ lifetime_totals.total_pushups }},
+        'Elevación de Talones': {{ lifetime_totals.total_calf_raises }},
+        'Plancha': {{ lifetime_totals.total_plank_duration // 60 }},
+        'Curl de Bíceps': {{ lifetime_totals.total_bicep_curls }},
+        'Remo Inclinado': {{ lifetime_totals.total_bent_over_rows }},
+        'Press Militar': {{ lifetime_totals.total_military_press }},
+        'Extensión de Codo': {{ lifetime_totals.total_tricep_extensions }},
+        'Elevación de Tronco': {{ lifetime_totals.total_sit_ups }},
+        'Crunch Invertido': {{ lifetime_totals.total_reverse_crunches }}
+    };
 
-        // Inicializar gráficos cuando el DOM esté listo
-        document.addEventListener('DOMContentLoaded', function () {
+    // Inicializar gráficos cuando el DOM esté listo
+    document.addEventListener('DOMContentLoaded', function () {
+        if (typeof initializeCharts === 'function') {
             initializeCharts(chartData, exerciseDistribution);
-        });
+        } else {
+            console.error('initializeCharts function not found');
+        }
+    });
 </script>
 {% endblock %}

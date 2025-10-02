@@ -76,39 +76,49 @@ def get_first_exercise_date(user_id):
         if conn:
             conn.close()
 
-def fill_historical_balances(user_id, conn, cur):
-    """Llena la tabla daily_calorie_balance con datos históricos"""
+def get_last_balance_date(user_id, cur):
+    """Obtiene la última fecha con balance en la tabla"""
     try:
-        # Obtener primera fecha con ejercicios
-        primera_fecha = get_first_exercise_date(user_id)
+        cur.execute("SELECT MAX(date) FROM daily_calorie_balance WHERE user_id = %s", (user_id,))
+        result = cur.fetchone()
+        if result and result[0]:
+            return result[0]
+        return None
+    except Exception as e:
+        print(f"Error getting last balance date: {e}")
+        return None
+
+def update_missing_balances(user_id, conn, cur):
+    """Actualiza balances faltantes desde la última fecha hasta hoy"""
+    try:
         hoy_quito = get_quito_time().date()
+        ultima_fecha = get_last_balance_date(user_id, cur)
         
-        print(f"Llenando balances históricos desde {primera_fecha} hasta {hoy_quito}")
+        if not ultima_fecha:
+            # Si no hay balances, usar primera fecha con ejercicios
+            ultima_fecha = get_first_exercise_date(user_id)
+            print(f"📅 No hay balances existentes, comenzando desde: {ultima_fecha}")
+        else:
+            # Empezar desde el día siguiente al último balance
+            ultima_fecha = ultima_fecha + timedelta(days=1)
+            print(f"🔄 Actualizando balances desde: {ultima_fecha} hasta: {hoy_quito}")
         
-        # Procesar cada día desde la primera fecha hasta hoy
-        current_date = primera_fecha
         dias_procesados = 0
+        current_date = ultima_fecha
         
         while current_date <= hoy_quito:
-            # Verificar si ya existe balance para esta fecha
-            cur.execute("SELECT id FROM daily_calorie_balance WHERE user_id = %s AND date = %s", 
-                       (user_id, current_date))
-            existe = cur.fetchone()
-            
-            if not existe:
-                # Calcular y guardar balance para este día
-                update_daily_calorie_balance(user_id, current_date, conn, cur)
-                dias_procesados += 1
-            
+            # Actualizar balance para este día
+            update_daily_calorie_balance(user_id, current_date, conn, cur)
+            dias_procesados += 1
             current_date += timedelta(days=1)
         
         if dias_procesados > 0:
-            print(f"Se procesaron {dias_procesados} días históricos")
+            print(f"✅ Se actualizaron {dias_procesados} días de balances")
         else:
-            print("Todos los días ya estaban actualizados")
+            print("ℹ️  Todos los balances están actualizados")
             
     except Exception as e:
-        print(f"Error llenando balances históricos: {e}")
+        print(f"❌ Error actualizando balances faltantes: {e}")
 
 # Función auxiliar para obtener datos agregados para un día específico
 def get_daily_exercise_summary(user_id, target_date_quito, conn, cur):
@@ -414,21 +424,21 @@ def progress():
         bmr_result = cur.fetchone()
         user_bmr = float(bmr_result[0]) if bmr_result and bmr_result[0] else 0.0
 
-        # --- LLENAR BALANCES HISTÓRICOS (solo si la tabla está vacía) ---
-        cur.execute("SELECT COUNT(*) FROM daily_calorie_balance WHERE user_id = %s", (user_id,))
-        count_balances = cur.fetchone()[0]
-        
-        if count_balances == 0:
-            print("Llenando balances históricos por primera vez...")
-            fill_historical_balances(user_id, conn, cur)
-        else:
-            # Solo actualizar los últimos 7 días para eficiencia
-            for i in range(7):
-                fecha_quito = hoy_quito - timedelta(days=i)
-                update_daily_calorie_balance(user_id, fecha_quito, conn, cur)
+        # --- ACTUALIZAR BALANCES FALTANTES ---
+        print("🔄 Actualizando balances faltantes...")
+        update_missing_balances(user_id, conn, cur)
 
         # --- OBTENER DATOS PARA GRÁFICO DE ÚLTIMOS 30 DÍAS ---
+        print("📊 Obteniendo datos para gráficos...")
         daily_balances = get_daily_balance_history(user_id, 30)
+
+        # Limpiar arrays antes de llenar
+        chart_labels.clear()
+        chart_data_calories_consumed.clear()
+        chart_data_exercise.clear()
+        chart_data_bmr.clear()
+        chart_data_calories_burned.clear()
+        chart_data_net_calories.clear()
 
         for i, balance in enumerate(daily_balances):
             fecha_quito = hoy_quito - timedelta(days=29-i)  # Orden correcto (más antiguo primero)
@@ -440,7 +450,10 @@ def progress():
             chart_data_calories_burned.append(balance['total_calories_out'])
             chart_data_net_calories.append(balance['net_calories'])
 
+        print(f"✅ Datos de gráfico preparados: {len(chart_labels)} días")
+
         # --- Obtener totales de por vida ---
+        print("📈 Calculando totales de por vida...")
         # Ejercicios originales
         cur.execute("SELECT COALESCE(SUM(calories_burned), 0.0) FROM squat_entries WHERE user_id = %s", (user_id,))
         lifetime_totals['total_calories'] += float(cur.fetchone()[0])
@@ -498,82 +511,16 @@ def progress():
         cur.execute("SELECT COALESCE(SUM(repetitions), 0) FROM reverse_crunch_entries WHERE user_id = %s", (user_id,))
         lifetime_totals['total_reverse_crunches'] = cur.fetchone()[0]
 
-        # --- Obtener calorías quemadas y consumidas por semana/mes ---
-        # Calorías quemadas por ejercicio
-        cur.execute("""
-            SELECT timestamp, calories_burned FROM squat_entries WHERE user_id = %s
-            UNION ALL
-            SELECT timestamp, calories_burned FROM lunge_entries WHERE user_id = %s
-            UNION ALL
-            SELECT timestamp, calories_burned FROM pushup_entries WHERE user_id = %s
-            UNION ALL
-            SELECT timestamp, calories_burned FROM calf_raise_entries WHERE user_id = %s
-            UNION ALL
-            SELECT timestamp, calories_burned FROM plank_entries WHERE user_id = %s
-            UNION ALL
-            SELECT timestamp, calories_burned FROM bicep_curl_entries WHERE user_id = %s
-            UNION ALL
-            SELECT timestamp, calories_burned FROM bent_over_row_entries WHERE user_id = %s
-            UNION ALL
-            SELECT timestamp, calories_burned FROM military_press_entries WHERE user_id = %s
-            UNION ALL
-            SELECT timestamp, calories_burned FROM tricep_extension_entries WHERE user_id = %s
-            UNION ALL
-            SELECT timestamp, calories_burned FROM sit_up_entries WHERE user_id = %s
-            UNION ALL
-            SELECT timestamp, calories_burned FROM reverse_crunch_entries WHERE user_id = %s
-            ORDER BY timestamp;
-        """, (user_id, user_id, user_id, user_id, user_id, user_id, user_id, user_id, user_id, user_id, user_id))
-
-        all_calorie_entries = cur.fetchall()
-
-        # Calorías consumidas
-        cur.execute("SELECT created_at, calories FROM calorie_entries WHERE user_id = %s ORDER BY created_at", (user_id,))
-        all_consumed_entries = cur.fetchall()
-
-        for timestamp_utc, calories in all_calorie_entries:
-            if calories is not None:
-                cal_value = float(calories)
-                # Convertir UTC a Quito para agrupaciones
-                timestamp_quito = timestamp_utc.astimezone(QUITO_TZ)
-
-                # Resumen semanal (considerando Lunes como inicio)
-                week_start_date = timestamp_quito.date() - timedelta(days=timestamp_quito.weekday())
-                week_key = week_start_date.strftime('%Y-%m-%d')
-                weekly_summary_calories[week_key] += cal_value
-
-                # Resumen mensual
-                month_key = timestamp_quito.strftime('%Y-%m')
-                monthly_summary_calories[month_key] += cal_value
-
-        for created_at, calories in all_consumed_entries:
-            if calories is not None:
-                # Convertir a Quito para agrupaciones
-                if created_at.tzinfo:
-                    timestamp_quito = created_at.astimezone(QUITO_TZ)
-                else:
-                    timestamp_quito = created_at.replace(tzinfo=timezone.utc).astimezone(QUITO_TZ)
-
-                # Resumen semanal
-                week_start_date = timestamp_quito.date() - timedelta(days=timestamp_quito.weekday())
-                week_key = week_start_date.strftime('%Y-%m-%d')
-                weekly_summary_consumed[week_key] += calories
-
-                # Resumen mensual
-                month_key = timestamp_quito.strftime('%Y-%m')
-                monthly_summary_consumed[month_key] += calories
-
-        # Redondear y ordenar
-        weekly_summary_calories = {k: round(v, 2) for k, v in sorted(weekly_summary_calories.items(), reverse=True)}
-        monthly_summary_calories = {k: round(v, 2) for k, v in sorted(monthly_summary_calories.items(), reverse=True)}
-        weekly_summary_consumed = {k: v for k, v in sorted(weekly_summary_consumed.items(), reverse=True)}
-        monthly_summary_consumed = {k: v for k, v in sorted(monthly_summary_consumed.items(), reverse=True)}
+        print(f"✅ Totales de por vida calculados")
 
         # --- Obtener estadísticas actuales ---
+        print("📋 Obteniendo estadísticas actuales...")
         daily_stats_today = get_daily_exercise_summary(user_id, hoy_quito, conn, cur)
         daily_stats_yesterday = get_daily_exercise_summary(user_id, ayer_quito, conn, cur)
         current_week_stats = get_weekly_stats(user_id, semana_actual_inicio_utc, semana_actual_fin_utc)
         last_week_stats = get_weekly_stats(user_id, semana_pasada_inicio_utc, semana_pasada_fin_utc)
+
+        print("🎯 Todas las estadísticas cargadas correctamente")
 
     except psycopg2.Error as e:
         flash(f'Error de base de datos al cargar estadísticas: {e}', 'error')
