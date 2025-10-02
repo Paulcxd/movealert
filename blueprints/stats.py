@@ -18,7 +18,15 @@ def get_date_range_utc(date_quito):
     """Convierte una fecha de Quito a rango UTC para consultas SQL"""
     inicio_quito = datetime.combine(date_quito, datetime.min.time(), tzinfo=QUITO_TZ)
     fin_quito = datetime.combine(date_quito, datetime.max.time(), tzinfo=QUITO_TZ)
-    return inicio_quito.astimezone(timezone.utc), fin_quito.astimezone(timezone.utc)
+    
+    inicio_utc = inicio_quito.astimezone(timezone.utc)
+    fin_utc = fin_quito.astimezone(timezone.utc)
+    
+    print(f"🕐 CONVERSIÓN ZONA HORARIA:")
+    print(f"   Quito: {inicio_quito} -> {fin_quito}")
+    print(f"   UTC:   {inicio_utc} -> {fin_utc}")
+    
+    return inicio_utc, fin_utc
 
 def empty_stats():
     return {
@@ -128,6 +136,10 @@ def get_daily_exercise_summary(user_id, target_date_quito, conn, cur):
     daily_summary = empty_stats()
     inicio_utc, fin_utc = get_date_range_utc(target_date_quito)
 
+    print(f"🔍 DEBUG FECHA: {target_date_quito}")
+    print(f"🔍 DEBUG UTC: {inicio_utc} -> {fin_utc}")
+
+
     def fetch_sums(table_name, count_col):
         try:
             cur.execute(f"""
@@ -188,33 +200,45 @@ def get_daily_exercise_summary(user_id, target_date_quito, conn, cur):
     dumbbell_deadlift_result = fetch_sums('dumbbell_deadlift_entries', 'dumbbell_deadlifts_count')
     daily_summary['total_calories'] += float(dumbbell_deadlift_result[1])
 
-    # Caminata
+    # Caminata - CON MÁS DEBUG
     try:
         cur.execute("""
-            SELECT COALESCE(SUM(duration_minutes), 0), COALESCE(SUM(calories_burned), 0.0) 
+            SELECT COUNT(*) as total_registros,
+                   COALESCE(SUM(duration_minutes), 0) as total_minutos,
+                   COALESCE(SUM(calories_burned), 0.0) as total_calorias
             FROM walking_entries 
             WHERE user_id = %s AND timestamp BETWEEN %s AND %s
         """, (user_id, inicio_utc, fin_utc))
         walking_result = cur.fetchone()
-        walking_calorias = float(walking_result[1])
+        print(f"🚶‍♂️ WALKING RESULT: registros={walking_result[0]}, minutos={walking_result[1]}, calorías={walking_result[2]}")
+        
+        walking_calorias = float(walking_result[2] or 0.0)
         daily_summary['total_calories'] += walking_calorias
-        print(f"Walking: {walking_result[0]} min, {walking_calorias} Kcal para {target_date_quito}")
+        print(f"🚶‍♂️ Calorías walking añadidas: {walking_calorias}")
+        print(f"🚶‍♂️ Total acumulado: {daily_summary['total_calories']}")
+        
     except Exception as e:
-        print(f"Error en walking_entries: {e}")
+        print(f"❌ Error en walking_entries: {e}")
 
-    # Ciclismo
+    # Ciclismo - CON MÁS DEBUG
     try:
         cur.execute("""
-            SELECT COALESCE(SUM(duration_minutes), 0), COALESCE(SUM(calories_burned), 0.0) 
+            SELECT COUNT(*) as total_registros,
+                   COALESCE(SUM(duration_minutes), 0) as total_minutos, 
+                   COALESCE(SUM(calories_burned), 0.0) as total_calorias
             FROM cycling_entries 
             WHERE user_id = %s AND timestamp BETWEEN %s AND %s
         """, (user_id, inicio_utc, fin_utc))
         cycling_result = cur.fetchone()
-        cycling_calorias = float(cycling_result[1])
+        print(f"🚴 CYCLING RESULT: registros={cycling_result[0]}, minutos={cycling_result[1]}, calorías={cycling_result[2]}")
+        
+        cycling_calorias = float(cycling_result[2] or 0.0)
         daily_summary['total_calories'] += cycling_calorias
-        print(f"Cycling: {cycling_result[0]} min, {cycling_calorias} Kcal para {target_date_quito}")
+        print(f"🚴 Calorías cycling añadidas: {cycling_calorias}")
+        print(f"🚴 Total acumulado: {daily_summary['total_calories']}")
+        
     except Exception as e:
-        print(f"Error en cycling_entries: {e}")
+        print(f"❌ Error en cycling_entries: {e}")
 
     # Calorías consumidas
     cur.execute("""
