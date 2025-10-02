@@ -8,7 +8,7 @@
         <form method="POST" action="{{ url_for('exercises.register_exercise') }}" class="space-y-4">
             <div>
                 <label for="exercise_type" class="block text-left text-gray-700 text-sm font-medium mb-1">Tipo de Ejercicio:</label>
-                <select id="exercise_type" name="exercise_type" class="form-input w-full" required>
+                <select id="exercise_type" name="exercise_type" class="form-input w-full" required onchange="toggleCardioFields()">
                     <option value="">Selecciona un ejercicio</option>
                     {% for type in exercise_types %}
                     <option value="{{ type }}" {% if request.form.exercise_type == type %}selected{% endif %}>{{ type }}</option>
@@ -21,6 +21,37 @@
                 {# Por defecto, mostramos la entrada numérica #}
                 <label for="value" class="block text-left text-gray-700 text-sm font-medium mb-1">Valor (Repeticiones o Segundos de Plancha):</label>
                 <input type="number" id="value" name="value" class="form-input w-full" placeholder="Ej: 10 (Sentadillas) o 30 (Plancha)" required min="1" value="{{ request.form.value if request.form.value }}">
+            </div>
+
+            {# Campos adicionales para ejercicios de cardio #}
+            <div id="cardio-fields" class="hidden space-y-4">
+                {# Campo para duración de caminata #}
+                <div id="walking-fields" class="hidden">
+                    <label for="duration_minutes" class="block text-left text-gray-700 text-sm font-medium mb-1">Duración (minutos):</label>
+                    <input type="number" id="duration_minutes" name="duration_minutes" class="form-input w-full" placeholder="Ej: 30" min="1" value="{{ request.form.duration_minutes if request.form.duration_minutes }}">
+                    <p class="text-xs text-gray-500 mt-1">Opcional - tiempo que caminaste</p>
+                </div>
+
+                {# Campo para nivel de resistencia de ciclismo #}
+                <div id="cycling-fields" class="hidden">
+                    <label for="resistance_level" class="block text-left text-gray-700 text-sm font-medium mb-1">Nivel de Resistencia:</label>
+                    <select id="resistance_level" name="resistance_level" class="form-input w-full">
+                        <option value="1" {% if request.form.resistance_level == '1' %}selected{% endif %}>1 - Muy Fácil</option>
+                        <option value="2" {% if request.form.resistance_level == '2' %}selected{% endif %}>2 - Fácil</option>
+                        <option value="3" {% if request.form.resistance_level == '3' or not request.form.resistance_level %}selected{% endif %}>3 - Moderado</option>
+                        <option value="4" {% if request.form.resistance_level == '4' %}selected{% endif %}>4 - Medio</option>
+                        <option value="5" {% if request.form.resistance_level == '5' %}selected{% endif %}>5 - Desafiante</option>
+                        <option value="6" {% if request.form.resistance_level == '6' %}selected{% endif %}>6 - Difícil</option>
+                        <option value="7" {% if request.form.resistance_level == '7' %}selected{% endif %}>7 - Muy Difícil</option>
+                        <option value="8" {% if request.form.resistance_level == '8' %}selected{% endif %}>8 - Extremo</option>
+                    </select>
+                    <p class="text-xs text-gray-500 mt-1">Selecciona la intensidad de tu entrenamiento</p>
+                </div>
+            </div>
+
+            {# Información dinámica sobre el tipo de ejercicio seleccionado #}
+            <div id="exercise-info" class="p-3 bg-blue-50 rounded-lg text-sm text-blue-700 hidden">
+                <p id="exercise-description"></p>
             </div>
 
             {# Botón de submit #}
@@ -43,6 +74,66 @@
         </div>
     </div>
 
-    {# Incluir el JavaScript específico para ejercicios #}
-    <script src="{{ url_for('static', filename='js/exercises.js') }}"></script>
+    {# JavaScript para manejar campos dinámicos #}
+    <script>
+        function toggleCardioFields() {
+            const exerciseType = document.getElementById('exercise_type').value;
+            const cardioFields = document.getElementById('cardio-fields');
+            const walkingFields = document.getElementById('walking-fields');
+            const cyclingFields = document.getElementById('cycling-fields');
+            const valueInput = document.getElementById('value');
+            const valueLabel = document.querySelector('label[for="value"]');
+            const exerciseInfo = document.getElementById('exercise-info');
+            const exerciseDescription = document.getElementById('exercise-description');
+
+            // Ocultar todos los campos de cardio primero
+            cardioFields.classList.add('hidden');
+            walkingFields.classList.add('hidden');
+            cyclingFields.classList.add('hidden');
+            exerciseInfo.classList.add('hidden');
+
+            // Configurar según el tipo de ejercicio
+            if (exerciseType === '🚶‍♂️ Caminata') {
+                cardioFields.classList.remove('hidden');
+                walkingFields.classList.remove('hidden');
+                valueLabel.textContent = 'Calorías Quemadas:';
+                valueInput.placeholder = 'Ej: 150 (calorías quemadas)';
+                exerciseDescription.textContent = 'Para caminata, ingresa las calorías quemadas directamente. Puedes agregar la duración si lo deseas.';
+                exerciseInfo.classList.remove('hidden');
+            }
+            else if (exerciseType === '🚴 Ciclismo') {
+                cardioFields.classList.remove('hidden');
+                cyclingFields.classList.remove('hidden');
+                valueLabel.textContent = 'Calorías Quemadas:';
+                valueInput.placeholder = 'Ej: 200 (calorías quemadas)';
+                exerciseDescription.textContent = 'Para ciclismo, ingresa las calorías quemadas directamente. Selecciona el nivel de resistencia.';
+                exerciseInfo.classList.remove('hidden');
+            }
+            else if (exerciseType === '⏱️ Plancha') {
+                valueLabel.textContent = 'Duración (segundos):';
+                valueInput.placeholder = 'Ej: 60 (segundos en plancha)';
+                exerciseDescription.textContent = 'Para plancha, ingresa el tiempo en segundos que mantuviste la posición.';
+                exerciseInfo.classList.remove('hidden');
+            }
+            else if (exerciseType.includes('Peso muerto') || exerciseType.includes('Sentadillas') || 
+                     exerciseType.includes('Zancadas') || exerciseType.includes('Flexiones') ||
+                     exerciseType.includes('Elevación') || exerciseType.includes('Curl') ||
+                     exerciseType.includes('Remo') || exerciseType.includes('Press') ||
+                     exerciseType.includes('Extensión') || exerciseType.includes('Crunch')) {
+                valueLabel.textContent = 'Repeticiones:';
+                valueInput.placeholder = 'Ej: 15 (número de repeticiones)';
+                exerciseDescription.textContent = 'Para ejercicios de fuerza, ingresa el número de repeticiones realizadas.';
+                exerciseInfo.classList.remove('hidden');
+            }
+            else {
+                valueLabel.textContent = 'Valor (Repeticiones o Segundos):';
+                valueInput.placeholder = 'Ej: 10 (repeticiones) o 30 (segundos)';
+            }
+        }
+
+        // Ejecutar al cargar la página para configurar campos según selección actual
+        document.addEventListener('DOMContentLoaded', function() {
+            toggleCardioFields();
+        });
+    </script>
 {% endblock %}

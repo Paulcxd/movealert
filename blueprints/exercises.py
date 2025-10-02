@@ -18,7 +18,8 @@ EXERCISE_TIME_FACTORS = {
     'Press militar': 4,             # 4 segundos por repetición
     'Extensión de codo de pie': 3,  # 3 segundos por repetición
     'Elevación de tronco': 3,       # 3 segundos por repetición
-    'Crunch invertido': 3           # 3 segundos por repetición
+    'Crunch invertido': 3,          # 3 segundos por repetición
+    'Peso muerto con mancuernas': 4 # 4 segundos por repetición
 }
 
 # Función para calcular calorías quemadas
@@ -75,7 +76,10 @@ def register_exercise():
         'Press militar': '⬆️ Press militar',
         'Extensión de codo de pie': '💪 Extensión de codo',
         'Elevación de tronco': '🔺 Elevación de tronco',
-        'Crunch invertido': '🔄 Crunch invertido'
+        'Crunch invertido': '🔄 Crunch invertido',
+        'Peso muerto con mancuernas': '🏋️‍♂️ Peso muerto con mancuernas',
+        'Caminata': '🚶‍♂️ Caminata',
+        'Ciclismo': '🚴 Ciclismo'
     }
     
     # Mapeo inverso (nombre con emoji → nombre original)
@@ -87,8 +91,12 @@ def register_exercise():
         cur.execute("SELECT exercise_name FROM exercise_met_values ORDER BY exercise_name")
         exercise_types_raw = [row[0] for row in cur.fetchall()]
         
+        # Agregar ejercicios de cardio que no están en MET values
+        cardio_exercises = ['Caminata', 'Ciclismo']
+        all_exercises = exercise_types_raw + cardio_exercises
+        
         # Aplicar emojis solo para visualización
-        exercise_types = [emoji_map.get(exercise, exercise) for exercise in exercise_types_raw]
+        exercise_types = [emoji_map.get(exercise, exercise) for exercise in all_exercises]
 
     except Exception as e:
         flash(f'Error al cargar tipos de ejercicio: {e}', 'error')
@@ -124,42 +132,63 @@ def register_exercise():
                 conn = get_db_connection()
                 cur = conn.cursor()
 
-                # Usar el nombre original para buscar en la base de datos
-                cur.execute("SELECT exercise_name, met_value FROM exercise_met_values WHERE exercise_name = %s", (exercise_type,))
-                met_value_row = cur.fetchone()
-                
-                met_values_dict = {met_value_row[0]: float(met_value_row[1])} if met_value_row else {}
-
                 user_weight_kg = float(g.user.get('weight_kg', 70)) if g.user and g.user.get('weight_kg') else 70.0
+                calories = 0
 
-                calories = calculate_calories(exercise_type, value, user_weight_kg, met_values_dict)
-
-                # Las comparaciones ahora usan el nombre original (sin emoji)
-                if exercise_type == 'Sentadillas':
-                    cur.execute("INSERT INTO squat_entries (user_id, squats_count, calories_burned) VALUES (%s, %s, %s)", (user_id, value, calories))
-                elif exercise_type == 'Zancadas':
-                    cur.execute("INSERT INTO lunge_entries (user_id, lunges_count, calories_burned) VALUES (%s, %s, %s)", (user_id, value, calories))
-                elif exercise_type == 'Flexiones de brazos':
-                    cur.execute("INSERT INTO pushup_entries (user_id, pushups_count, calories_burned) VALUES (%s, %s, %s)", (user_id, value, calories))
-                elif exercise_type == 'Elevación de talones':
-                    cur.execute("INSERT INTO calf_raise_entries (user_id, calf_raises_count, calories_burned) VALUES (%s, %s, %s)", (user_id, value, calories))
-                elif exercise_type == 'Plancha':
-                    cur.execute("INSERT INTO plank_entries (user_id, duration_seconds, calories_burned) VALUES (%s, %s, %s)", (user_id, value, calories))
-                # Nuevos ejercicios
-                elif exercise_type == 'Curl de bíceps':
-                    cur.execute("INSERT INTO bicep_curl_entries (user_id, repetitions, calories_burned) VALUES (%s, %s, %s)", (user_id, value, calories))
-                elif exercise_type == 'Remo inclinado abierto':
-                    cur.execute("INSERT INTO bent_over_row_entries (user_id, repetitions, calories_burned) VALUES (%s, %s, %s)", (user_id, value, calories))
-                elif exercise_type == 'Press militar':
-                    cur.execute("INSERT INTO military_press_entries (user_id, repetitions, calories_burned) VALUES (%s, %s, %s)", (user_id, value, calories))
-                elif exercise_type == 'Extensión de codo de pie':
-                    cur.execute("INSERT INTO tricep_extension_entries (user_id, repetitions, calories_burned) VALUES (%s, %s, %s)", (user_id, value, calories))
-                elif exercise_type == 'Elevación de tronco':
-                    cur.execute("INSERT INTO sit_up_entries (user_id, repetitions, calories_burned) VALUES (%s, %s, %s)", (user_id, value, calories))
-                elif exercise_type == 'Crunch invertido':
-                    cur.execute("INSERT INTO reverse_crunch_entries (user_id, repetitions, calories_burned) VALUES (%s, %s, %s)", (user_id, value, calories))
+                # Manejar diferentes tipos de ejercicios
+                if exercise_type in ['Caminata', 'Ciclismo']:
+                    # Ejercicios de cardio - calorías se ingresan directamente
+                    calories = float(value)
+                    
+                    if exercise_type == 'Caminata':
+                        duration_minutes = request.form.get('duration_minutes')
+                        if duration_minutes:
+                            cur.execute("INSERT INTO walking_entries (user_id, calories_burned, duration_minutes) VALUES (%s, %s, %s)", 
+                                      (user_id, calories, int(duration_minutes)))
+                        else:
+                            cur.execute("INSERT INTO walking_entries (user_id, calories_burned) VALUES (%s, %s)", 
+                                      (user_id, calories))
+                    
+                    elif exercise_type == 'Ciclismo':
+                        resistance_level = request.form.get('resistance_level', 1)
+                        cur.execute("INSERT INTO cycling_entries (user_id, calories_burned, resistance_level) VALUES (%s, %s, %s)", 
+                                  (user_id, calories, int(resistance_level)))
+                
                 else:
-                    error = "Tipo de ejercicio desconocido."
+                    # Ejercicios con cálculo MET
+                    cur.execute("SELECT exercise_name, met_value FROM exercise_met_values WHERE exercise_name = %s", (exercise_type,))
+                    met_value_row = cur.fetchone()
+                    
+                    met_values_dict = {met_value_row[0]: float(met_value_row[1])} if met_value_row else {}
+                    calories = calculate_calories(exercise_type, value, user_weight_kg, met_values_dict)
+
+                    # Las comparaciones ahora usan el nombre original (sin emoji)
+                    if exercise_type == 'Sentadillas':
+                        cur.execute("INSERT INTO squat_entries (user_id, squats_count, calories_burned) VALUES (%s, %s, %s)", (user_id, value, calories))
+                    elif exercise_type == 'Zancadas':
+                        cur.execute("INSERT INTO lunge_entries (user_id, lunges_count, calories_burned) VALUES (%s, %s, %s)", (user_id, value, calories))
+                    elif exercise_type == 'Flexiones de brazos':
+                        cur.execute("INSERT INTO pushup_entries (user_id, pushups_count, calories_burned) VALUES (%s, %s, %s)", (user_id, value, calories))
+                    elif exercise_type == 'Elevación de talones':
+                        cur.execute("INSERT INTO calf_raise_entries (user_id, calf_raises_count, calories_burned) VALUES (%s, %s, %s)", (user_id, value, calories))
+                    elif exercise_type == 'Plancha':
+                        cur.execute("INSERT INTO plank_entries (user_id, duration_seconds, calories_burned) VALUES (%s, %s, %s)", (user_id, value, calories))
+                    elif exercise_type == 'Curl de bíceps':
+                        cur.execute("INSERT INTO bicep_curl_entries (user_id, repetitions, calories_burned) VALUES (%s, %s, %s)", (user_id, value, calories))
+                    elif exercise_type == 'Remo inclinado abierto':
+                        cur.execute("INSERT INTO bent_over_row_entries (user_id, repetitions, calories_burned) VALUES (%s, %s, %s)", (user_id, value, calories))
+                    elif exercise_type == 'Press militar':
+                        cur.execute("INSERT INTO military_press_entries (user_id, repetitions, calories_burned) VALUES (%s, %s, %s)", (user_id, value, calories))
+                    elif exercise_type == 'Extensión de codo de pie':
+                        cur.execute("INSERT INTO tricep_extension_entries (user_id, repetitions, calories_burned) VALUES (%s, %s, %s)", (user_id, value, calories))
+                    elif exercise_type == 'Elevación de tronco':
+                        cur.execute("INSERT INTO sit_up_entries (user_id, repetitions, calories_burned) VALUES (%s, %s, %s)", (user_id, value, calories))
+                    elif exercise_type == 'Crunch invertido':
+                        cur.execute("INSERT INTO reverse_crunch_entries (user_id, repetitions, calories_burned) VALUES (%s, %s, %s)", (user_id, value, calories))
+                    elif exercise_type == 'Peso muerto con mancuernas':
+                        cur.execute("INSERT INTO dumbbell_deadlift_entries (user_id, dumbbell_deadlifts_count, calories_burned) VALUES (%s, %s, %s)", (user_id, value, calories))
+                    else:
+                        error = "Tipo de ejercicio desconocido."
                     
                 if error is None:
                     conn.commit()
@@ -196,7 +225,10 @@ def delete_entry(exercise_type, entry_id):
         '⬆️ Press militar': 'Press militar',
         '💪 Extensión de codo': 'Extensión de codo de pie',
         '🔺 Elevación de tronco': 'Elevación de tronco',
-        '🔄 Crunch invertido': 'Crunch invertido'
+        '🔄 Crunch invertido': 'Crunch invertido',
+        '🏋️‍♂️ Peso muerto con mancuernas': 'Peso muerto con mancuernas',
+        '🚶‍♂️ Caminata': 'Caminata',
+        '🚴 Ciclismo': 'Ciclismo'
     }
     
     # Convertir nombre con emoji a nombre original
@@ -217,7 +249,10 @@ def delete_entry(exercise_type, entry_id):
             'Press militar': 'military_press_entries',
             'Extensión de codo de pie': 'tricep_extension_entries',
             'Elevación de tronco': 'sit_up_entries',
-            'Crunch invertido': 'reverse_crunch_entries'
+            'Crunch invertido': 'reverse_crunch_entries',
+            'Peso muerto con mancuernas': 'dumbbell_deadlift_entries',
+            'Caminata': 'walking_entries',
+            'Ciclismo': 'cycling_entries'
         }
         table_name = table_map.get(exercise_type_original)
 
@@ -335,7 +370,7 @@ def history():
             queries.append(query_plank)
             params.extend(params_plank)
 
-        # Nuevos ejercicios - Curl de bíceps
+        # Curl de bíceps
         query_bicep_curl = "SELECT id, 'Curl de bíceps' as type, repetitions as value, timestamp, calories_burned FROM bicep_curl_entries WHERE user_id = %s"
         params_bicep_curl = [user_id]
         if exercise_filter and exercise_filter == 'Curl de bíceps':
@@ -418,6 +453,48 @@ def history():
             if end_date: query_reverse_crunch += " AND DATE(timestamp) <= %s"; params_reverse_crunch.append(end_date)
             queries.append(query_reverse_crunch)
             params.extend(params_reverse_crunch)
+
+        # Peso muerto con mancuernas
+        query_dumbbell_deadlifts = "SELECT id, 'Peso muerto con mancuernas' as type, dumbbell_deadlifts_count as value, timestamp, calories_burned FROM dumbbell_deadlift_entries WHERE user_id = %s"
+        params_dumbbell_deadlifts = [user_id]
+        if exercise_filter and exercise_filter == 'Peso muerto con mancuernas':
+            if start_date: query_dumbbell_deadlifts += " AND DATE(timestamp) >= %s"; params_dumbbell_deadlifts.append(start_date)
+            if end_date: query_dumbbell_deadlifts += " AND DATE(timestamp) <= %s"; params_dumbbell_deadlifts.append(end_date)
+            queries.append(query_dumbbell_deadlifts)
+            params.extend(params_dumbbell_deadlifts)
+        elif not exercise_filter:
+            if start_date: query_dumbbell_deadlifts += " AND DATE(timestamp) >= %s"; params_dumbbell_deadlifts.append(start_date)
+            if end_date: query_dumbbell_deadlifts += " AND DATE(timestamp) <= %s"; params_dumbbell_deadlifts.append(end_date)
+            queries.append(query_dumbbell_deadlifts)
+            params.extend(params_dumbbell_deadlifts)
+
+        # Caminata
+        query_walking = "SELECT id, 'Caminata' as type, calories_burned as value, timestamp, calories_burned FROM walking_entries WHERE user_id = %s"
+        params_walking = [user_id]
+        if exercise_filter and exercise_filter == 'Caminata':
+            if start_date: query_walking += " AND DATE(timestamp) >= %s"; params_walking.append(start_date)
+            if end_date: query_walking += " AND DATE(timestamp) <= %s"; params_walking.append(end_date)
+            queries.append(query_walking)
+            params.extend(params_walking)
+        elif not exercise_filter:
+            if start_date: query_walking += " AND DATE(timestamp) >= %s"; params_walking.append(start_date)
+            if end_date: query_walking += " AND DATE(timestamp) <= %s"; params_walking.append(end_date)
+            queries.append(query_walking)
+            params.extend(params_walking)
+
+        # Ciclismo
+        query_cycling = "SELECT id, 'Ciclismo' as type, calories_burned as value, timestamp, calories_burned FROM cycling_entries WHERE user_id = %s"
+        params_cycling = [user_id]
+        if exercise_filter and exercise_filter == 'Ciclismo':
+            if start_date: query_cycling += " AND DATE(timestamp) >= %s"; params_cycling.append(start_date)
+            if end_date: query_cycling += " AND DATE(timestamp) <= %s"; params_cycling.append(end_date)
+            queries.append(query_cycling)
+            params.extend(params_cycling)
+        elif not exercise_filter:
+            if start_date: query_cycling += " AND DATE(timestamp) >= %s"; params_cycling.append(start_date)
+            if end_date: query_cycling += " AND DATE(timestamp) <= %s"; params_cycling.append(end_date)
+            queries.append(query_cycling)
+            params.extend(params_cycling)
 
         if queries:
             full_query = " UNION ALL ".join(queries) + " ORDER BY timestamp DESC;"
