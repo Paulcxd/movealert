@@ -121,29 +121,70 @@ def index():
         # --- Cargar metas diarias del usuario ---
         cur.execute("""
             SELECT goal_calories_burned, goal_total_squats, goal_total_lunges, goal_total_pushups, 
-                   goal_total_calf_raises, goal_total_plank_duration, goal_total_bicep_curls, 
-                   goal_total_bent_over_rows, goal_total_military_press, goal_total_tricep_extensions, 
-                   goal_total_sit_ups, goal_total_reverse_crunches, goal_calories_consumed
+                goal_total_calf_raises, goal_total_plank_duration, goal_total_bicep_curls, 
+                goal_total_bent_over_rows, goal_total_military_press, goal_total_tricep_extensions, 
+                goal_total_sit_ups, goal_total_reverse_crunches, goal_calories_consumed
             FROM user_goals WHERE user_id = %s
         """, (user_id,))
         user_goals_data = cur.fetchone()
 
+        # Verificar si existe la columna goal_calories_consumed
+        cur.execute("""
+            SELECT column_name 
+            FROM information_schema.columns 
+            WHERE table_name='user_goals' AND column_name='goal_calories_consumed'
+        """)
+        has_calories_consumed = cur.fetchone() is not None
+        
+        if has_calories_consumed:
+            cur.execute("""
+                SELECT goal_calories_burned, goal_total_squats, goal_total_lunges, goal_total_pushups, 
+                    goal_total_calf_raises, goal_total_plank_duration, goal_total_bicep_curls, 
+                    goal_total_bent_over_rows, goal_total_military_press, goal_total_tricep_extensions, 
+                    goal_total_sit_ups, goal_total_reverse_crunches, goal_calories_consumed
+                FROM user_goals WHERE user_id = %s
+            """, (user_id,))
+            user_goals_data = cur.fetchone()
+
+    except psycopg2.Error as e:
+        print(f"Error checking user goals: {e}")
+        user_goals_data = None
+
+
         if user_goals_data:
-            daily_goals = {
-                'goal_calories_burned': user_goals_data[0],
-                'goal_total_squats': user_goals_data[1],
-                'goal_total_lunges': user_goals_data[2],
-                'goal_total_pushups': user_goals_data[3],
-                'goal_total_calf_raises': user_goals_data[4],
-                'goal_total_plank_duration': user_goals_data[5],
-                'goal_total_bicep_curls': user_goals_data[6],
-                'goal_total_bent_over_rows': user_goals_data[7],
-                'goal_total_military_press': user_goals_data[8],
-                'goal_total_tricep_extensions': user_goals_data[9],
-                'goal_total_sit_ups': user_goals_data[10],
-                'goal_total_reverse_crunches': user_goals_data[11],
-                'goal_calories_consumed': user_goals_data[12] if len(user_goals_data) > 12 else 2000
-            }
+            if has_calories_consumed and len(user_goals_data) > 12:
+                daily_goals = {
+                    'goal_calories_burned': user_goals_data[0],
+                    'goal_total_squats': user_goals_data[1],
+                    'goal_total_lunges': user_goals_data[2],
+                    'goal_total_pushups': user_goals_data[3],
+                    'goal_total_calf_raises': user_goals_data[4],
+                    'goal_total_plank_duration': user_goals_data[5],
+                    'goal_total_bicep_curls': user_goals_data[6],
+                    'goal_total_bent_over_rows': user_goals_data[7],
+                    'goal_total_military_press': user_goals_data[8],
+                    'goal_total_tricep_extensions': user_goals_data[9],
+                    'goal_total_sit_ups': user_goals_data[10],
+                    'goal_total_reverse_crunches': user_goals_data[11],
+                    'goal_calories_consumed': user_goals_data[12]
+                }
+            else:
+                # Sin goal_calories_consumed
+                daily_goals = {
+                    'goal_calories_burned': user_goals_data[0],
+                    'goal_total_squats': user_goals_data[1],
+                    'goal_total_lunges': user_goals_data[2],
+                    'goal_total_pushups': user_goals_data[3],
+                    'goal_total_calf_raises': user_goals_data[4],
+                    'goal_total_plank_duration': user_goals_data[5],
+                    'goal_total_bicep_curls': user_goals_data[6],
+                    'goal_total_bent_over_rows': user_goals_data[7],
+                    'goal_total_military_press': user_goals_data[8],
+                    'goal_total_tricep_extensions': user_goals_data[9],
+                    'goal_total_sit_ups': user_goals_data[10],
+                    'goal_total_reverse_crunches': user_goals_data[11],
+                    'goal_calories_consumed': 2000  # Valor por defecto
+                }
 
         # --- Calcular estadísticas del día ---
         ecuador_tz = timezone(timedelta(hours=-5))
