@@ -5,6 +5,7 @@ import psycopg2
 from datetime import datetime
 # Importar la función de cálculo de calorías y factores de tiempo desde el blueprint de ejercicios
 from blueprints.exercises import calculate_calories, EXERCISE_TIME_FACTORS 
+from bmr_calculator import calculate_bmr, calculate_age
 
 profile_bp = Blueprint('profile', __name__, template_folder='../templates/profile')
 
@@ -39,7 +40,6 @@ def settings():
     met_values = {}
     user_weight_kg = float(g.user.get('weight_kg', 70)) if g.user and g.user.get('weight_kg') else 70.0
 
-
     try:
         conn = get_db_connection()
         cur = conn.cursor()
@@ -56,7 +56,8 @@ def settings():
                 'gender': user_profile_data[1],
                 'birth_date': user_profile_data[2],
                 'height_cm': user_profile_data[3],
-                'weight_kg': user_profile_data[4]
+                'weight_kg': user_profile_data[4],
+                'bmr': user_profile_data[5] 
             }
             # Actualizar user_weight_kg si se carga del perfil
             if user_data['weight_kg'] is not None:
@@ -108,7 +109,6 @@ def settings():
 
 
         if request.method == 'POST':
-            # ... (código para actualizar perfil y metas, asegúrate de que user_weight_kg se actualice aquí también si cambia el peso) ...
             username = request.form['username']
             gender = request.form.get('gender')
             birth_date_str = request.form.get('birth_date')
@@ -127,13 +127,23 @@ def settings():
                     height_cm = int(height_cm_str) if height_cm_str else None
                     weight_kg = float(weight_kg_str) if weight_kg_str else None
                     
+                    # CALCULAR NUEVO BMR SI CAMBIAN LOS DATOS RELEVANTES
+                    bmr = None
+                    if all([weight_kg, height_cm, birth_date, gender]):
+                        age = calculate_age(birth_date)
+                        bmr = calculate_bmr(weight_kg, height_cm, age, gender)
+
                     # Si el peso cambia, actualizamos user_weight_kg para los cálculos posteriores
                     if weight_kg is not None:
                         user_weight_kg = weight_kg
 
-
                     update_fields = ['username = %s', 'gender = %s', 'birth_date = %s', 'height_cm = %s', 'weight_kg = %s']
                     update_values = [username, gender, birth_date, height_cm, weight_kg]
+
+                    # Agregar BMR a la actualización si se calculó
+                    if bmr is not None:
+                        update_fields.append('bmr = %s')
+                        update_values.append(bmr)
 
                     if new_password:
                         hashed_pwd = hash_password(new_password)

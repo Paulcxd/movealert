@@ -3,6 +3,7 @@ from config import get_db_connection, hash_password, verify_password #hashing !!
 import psycopg2
 from datetime import datetime
 import functools
+from bmr_calculator import calculate_bmr, calculate_age
 
 auth_bp = Blueprint('auth', __name__, template_folder='../templates/auth')
 
@@ -45,11 +46,17 @@ def register():
                 birth_date = datetime.strptime(birth_date_str, '%Y-%m-%d').date() if birth_date_str else None
                 height_cm = int(height_cm_str) if height_cm_str else None
                 weight_kg = float(weight_kg_str) if weight_kg_str else None
+                
+                # CALCULAR BMR SI TENEMOS TODOS LOS DATOS NECESARIOS
+                bmr = None
+                if all([weight_kg, height_cm, birth_date, gender]):
+                    age = calculate_age(birth_date)
+                    bmr = calculate_bmr(weight_kg, height_cm, age, gender)
 
                 hashed_pwd = hash_password(password)
                 cur.execute(
-                    "INSERT INTO user_profiles (username, password_hash, gender, birth_date, height_cm, weight_kg) VALUES (%s, %s, %s, %s, %s, %s)",
-                    (username, hashed_pwd, gender, birth_date, height_cm, weight_kg)
+                    "INSERT INTO user_profiles (username, password_hash, gender, birth_date, height_cm, weight_kg, bmr) VALUES (%s, %s, %s, %s, %s, %s, %s)",
+                    (username, hashed_pwd, gender, birth_date, height_cm, weight_kg, bmr)
                 )
                 conn.commit()
                 flash('¡Registro exitoso! Por favor inicia sesión.', 'success')
