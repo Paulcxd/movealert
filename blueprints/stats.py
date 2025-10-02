@@ -40,6 +40,76 @@ def empty_stats():
         'net_calories': 0.0
     }
 
+def get_first_exercise_date(user_id):
+    """Obtiene la fecha del primer ejercicio registrado"""
+    conn = get_db_connection()
+    try:
+        cur = conn.cursor()
+        
+        cur.execute("""
+            SELECT MIN(timestamp) FROM (
+                SELECT timestamp FROM squat_entries WHERE user_id = %s
+                UNION ALL SELECT timestamp FROM lunge_entries WHERE user_id = %s
+                UNION ALL SELECT timestamp FROM pushup_entries WHERE user_id = %s
+                UNION ALL SELECT timestamp FROM calf_raise_entries WHERE user_id = %s
+                UNION ALL SELECT timestamp FROM plank_entries WHERE user_id = %s
+                UNION ALL SELECT timestamp FROM bicep_curl_entries WHERE user_id = %s
+                UNION ALL SELECT timestamp FROM bent_over_row_entries WHERE user_id = %s
+                UNION ALL SELECT timestamp FROM military_press_entries WHERE user_id = %s
+                UNION ALL SELECT timestamp FROM tricep_extension_entries WHERE user_id = %s
+                UNION ALL SELECT timestamp FROM sit_up_entries WHERE user_id = %s
+                UNION ALL SELECT timestamp FROM reverse_crunch_entries WHERE user_id = %s
+                UNION ALL SELECT created_at FROM calorie_entries WHERE user_id = %s
+            ) AS all_dates
+        """, (user_id, user_id, user_id, user_id, user_id, user_id, user_id, user_id, user_id, user_id, user_id, user_id))
+        
+        result = cur.fetchone()
+        if result and result[0]:
+            # Convertir a fecha Quito
+            return result[0].astimezone(QUITO_TZ).date()
+        return get_quito_time().date()  # Si no hay datos, usar hoy
+        
+    except Exception as e:
+        print(f"Error getting first exercise date: {e}")
+        return get_quito_time().date()
+    finally:
+        if conn:
+            conn.close()
+
+def fill_historical_balances(user_id, conn, cur):
+    """Llena la tabla daily_calorie_balance con datos históricos"""
+    try:
+        # Obtener primera fecha con ejercicios
+        primera_fecha = get_first_exercise_date(user_id)
+        hoy_quito = get_quito_time().date()
+        
+        print(f"Llenando balances históricos desde {primera_fecha} hasta {hoy_quito}")
+        
+        # Procesar cada día desde la primera fecha hasta hoy
+        current_date = primera_fecha
+        dias_procesados = 0
+        
+        while current_date <= hoy_quito:
+            # Verificar si ya existe balance para esta fecha
+            cur.execute("SELECT id FROM daily_calorie_balance WHERE user_id = %s AND date = %s", 
+                       (user_id, current_date))
+            existe = cur.fetchone()
+            
+            if not existe:
+                # Calcular y guardar balance para este día
+                update_daily_calorie_balance(user_id, current_date, conn, cur)
+                dias_procesados += 1
+            
+            current_date += timedelta(days=1)
+        
+        if dias_procesados > 0:
+            print(f"Se procesaron {dias_procesados} días históricos")
+        else:
+            print("Todos los días ya estaban actualizados")
+            
+    except Exception as e:
+        print(f"Error llenando balances históricos: {e}")
+
 # Función auxiliar para obtener datos agregados para un día específico
 def get_daily_exercise_summary(user_id, target_date_quito, conn, cur):
     """Obtiene resumen diario usando fecha de Quito"""
@@ -345,10 +415,18 @@ def progress():
         bmr_result = cur.fetchone()
         user_bmr = float(bmr_result[0]) if bmr_result and bmr_result[0] else 0.0
 
-        # --- ACTUALIZAR BALANCES DIARIOS PARA LOS ÚLTIMOS 30 DÍAS ---
-        for i in range(30):
-            fecha_quito = hoy_quito - timedelta(days=i)
-            update_daily_calorie_balance(user_id, fecha_quito, conn, cur)
+        # --- LLENAR BALANCES HISTÓRICOS (solo si la tabla está vacía) ---
+        cur.execute("SELECT COUNT(*) FROM daily_calorie_balance WHERE user_id = %s", (user_id,))
+        count_balances = cur.fetchone()[0]
+        
+        if count_balances == 0:
+            print("Llenando balances históricos por primera vez...")
+            fill_historical_balances(user_id, conn, cur)
+        else:
+            # Solo actualizar los últimos 7 días para eficiencia
+            for i in range(7):
+                fecha_quito = hoy_quito - timedelta(days=i)
+                update_daily_calorie_balance(user_id, fecha_quito, conn, cur)
 
         # --- OBTENER DATOS PARA GRÁFICO DE ÚLTIMOS 30 DÍAS ---
         daily_balances = get_daily_balance_history(user_id, 30)

@@ -392,7 +392,9 @@
         labels: {{ chart_labels | tojson }},
     caloriesBurned: { { chart_data_calories_burned | tojson } },
     caloriesConsumed: { { chart_data_calories_consumed | tojson } },
-    netCalories: { { chart_data_net_calories | tojson } }
+    netCalories: { { chart_data_net_calories | tojson } },
+    bmr: { { chart_data_bmr | tojson } },
+    exercise: { { chart_data_exercise | tojson } }
     };
 
     const exerciseDistribution = {
