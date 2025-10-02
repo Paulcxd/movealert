@@ -74,5 +74,17 @@ def index():
 def inject_global_data():
     return dict(current_year=datetime.now().year, datetime=datetime)
 
+# Agregar este filtro personalizado a Jinja2
+@app.template_filter('to_date')
+def to_date_filter(date_string):
+    """Convierte un string a objeto date"""
+    try:
+        if isinstance(date_string, str):
+            # Asumiendo formato YYYY-MM-DD
+            return datetime.strptime(date_string, '%Y-%m-%d').date()
+        return date_string
+    except (ValueError, TypeError):
+        return None
+
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=5001, debug=True)

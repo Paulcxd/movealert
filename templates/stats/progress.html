@@ -10,12 +10,14 @@
             📍 Zona horaria: Quito (GMT-5) |
             Hoy: {{ hoy_quito.strftime('%d/%m/%Y') if hoy_quito else '' }} |
             Ayer: {{ ayer_quito.strftime('%d/%m/%Y') if ayer_quito else '' }} |
-            Semana actual: {{ inicio_semana_actual_quito.strftime('%d/%m') }} - {{ fin_semana_actual_quito.strftime('%d/%m/%Y') }}
+            Semana actual: {{ inicio_semana_actual_quito.strftime('%d/%m') }} - {{
+            fin_semana_actual_quito.strftime('%d/%m/%Y') }}
         </p>
     </div>
 
     <!-- Header con resumen general -->
-    <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center mb-8 pb-6 border-b border-gray-200">
+    <div
+        class="flex flex-col lg:flex-row justify-between items-start lg:items-center mb-8 pb-6 border-b border-gray-200">
         <div class="mb-4 lg:mb-0">
             <h1 class="text-3xl font-bold text-gray-800 mb-2">📈 Estadísticas y Progreso</h1>
             <p class="text-gray-600 text-lg">Visualiza tu evolución y logros de forma motivadora</p>
@@ -24,7 +26,8 @@
             <p class="text-sm font-medium">Total de Calorías Quemadas</p>
             <p class="text-3xl font-bold">{{ "{:,.0f}".format(lifetime_totals.total_calories) }} <span
                     class="text-xl">Kcal</span></p>
-            <p class="text-xs opacity-90">Equivalente a {{ (lifetime_totals.total_calories / 7700)|round(1) }} kg de grasa</p>
+            <p class="text-xs opacity-90">Equivalente a {{ (lifetime_totals.total_calories / 7700)|round(1) }} kg de
+                grasa</p>
         </div>
     </div>
 
@@ -132,30 +135,44 @@
                         <div class="flex justify-between items-center">
                             <span class="text-gray-600">{{ exercise }}</span>
                             <div class="flex items-center">
-                                <span class="font-semibold {% if today_val > yesterday_val %}text-green-600{% elif today_val < yesterday_val %}text-red-600{% else %}text-gray-600{% endif %}">
+                                <span
+                                    class="font-semibold {% if today_val > yesterday_val %}text-green-600{% elif today_val < yesterday_val %}text-red-600{% else %}text-gray-600{% endif %}">
                                     {{ today_val }}
                                 </span>
                                 {% if yesterday_val > 0 %}
-                                <span class="text-xs ml-2 {% if today_val > yesterday_val %}text-green-500{% elif today_val < yesterday_val %}text-red-500{% else %}text-gray-400{% endif %}">
-                                    ({% if today_val > yesterday_val %}+{% endif %}{{ ((today_val - yesterday_val) / yesterday_val * 100)|round(1) }}%)
+                                <span
+                                    class="text-xs ml-2 {% if today_val > yesterday_val %}text-green-500{% elif today_val < yesterday_val %}text-red-500{% else %}text-gray-400{% endif %}">
+                                    ({% if today_val > yesterday_val %}+{% endif %}{{ ((today_val - yesterday_val) /
+                                    yesterday_val * 100)|round(1) }}%)
                                 </span>
                                 {% endif %}
                             </div>
                         </div>
                         {% endmacro %}
 
-                        {{ metric_row('Calorías', daily_stats_today.total_calories, daily_stats_yesterday.total_calories) }}
-                        {{ metric_row('Sentadillas', daily_stats_today.total_squats, daily_stats_yesterday.total_squats) }}
+                        {{ metric_row('Calorías', daily_stats_today.total_calories,
+                        daily_stats_yesterday.total_calories) }}
+                        {{ metric_row('Sentadillas', daily_stats_today.total_squats, daily_stats_yesterday.total_squats)
+                        }}
                         {{ metric_row('Zancadas', daily_stats_today.total_lunges, daily_stats_yesterday.total_lunges) }}
-                        {{ metric_row('Flexiones', daily_stats_today.total_pushups, daily_stats_yesterday.total_pushups) }}
-                        {{ metric_row('Plancha', daily_stats_today.total_plank_duration, daily_stats_yesterday.total_plank_duration) }}
-                        {{ metric_row('Elev. Talones', daily_stats_today.total_calf_raises, daily_stats_yesterday.total_calf_raises) }}
-                        {{ metric_row('Curl Bíceps', daily_stats_today.total_bicep_curls, daily_stats_yesterday.total_bicep_curls) }}
-                        {{ metric_row('Remo Inclinado', daily_stats_today.total_bent_over_rows, daily_stats_yesterday.total_bent_over_rows) }}
-                        {{ metric_row('Press Militar', daily_stats_today.total_military_press, daily_stats_yesterday.total_military_press) }}
-                        {{ metric_row('Ext. Codo', daily_stats_today.total_tricep_extensions, daily_stats_yesterday.total_tricep_extensions) }}
-                        {{ metric_row('Elev. Tronco', daily_stats_today.total_sit_ups, daily_stats_yesterday.total_sit_ups) }}
-                        {{ metric_row('Crunch Inv.', daily_stats_today.total_reverse_crunches, daily_stats_yesterday.total_reverse_crunches) }}
+                        {{ metric_row('Flexiones', daily_stats_today.total_pushups, daily_stats_yesterday.total_pushups)
+                        }}
+                        {{ metric_row('Plancha', daily_stats_today.total_plank_duration,
+                        daily_stats_yesterday.total_plank_duration) }}
+                        {{ metric_row('Elev. Talones', daily_stats_today.total_calf_raises,
+                        daily_stats_yesterday.total_calf_raises) }}
+                        {{ metric_row('Curl Bíceps', daily_stats_today.total_bicep_curls,
+                        daily_stats_yesterday.total_bicep_curls) }}
+                        {{ metric_row('Remo Inclinado', daily_stats_today.total_bent_over_rows,
+                        daily_stats_yesterday.total_bent_over_rows) }}
+                        {{ metric_row('Press Militar', daily_stats_today.total_military_press,
+                        daily_stats_yesterday.total_military_press) }}
+                        {{ metric_row('Ext. Codo', daily_stats_today.total_tricep_extensions,
+                        daily_stats_yesterday.total_tricep_extensions) }}
+                        {{ metric_row('Elev. Tronco', daily_stats_today.total_sit_ups,
+                        daily_stats_yesterday.total_sit_ups) }}
+                        {{ metric_row('Crunch Inv.', daily_stats_today.total_reverse_crunches,
+                        daily_stats_yesterday.total_reverse_crunches) }}
                     </div>
                 </div>
 
@@ -165,18 +182,30 @@
                         Ayer
                     </h4>
                     <div class="space-y-3 text-sm text-gray-600">
-                        <div class="flex justify-between"><span>Calorías</span><span class="font-semibold">{{ daily_stats_yesterday.total_calories }}</span></div>
-                        <div class="flex justify-between"><span>Sentadillas</span><span class="font-semibold">{{ daily_stats_yesterday.total_squats }}</span></div>
-                        <div class="flex justify-between"><span>Zancadas</span><span class="font-semibold">{{ daily_stats_yesterday.total_lunges }}</span></div>
-                        <div class="flex justify-between"><span>Flexiones</span><span class="font-semibold">{{ daily_stats_yesterday.total_pushups }}</span></div>
-                        <div class="flex justify-between"><span>Plancha</span><span class="font-semibold">{{ daily_stats_yesterday.total_plank_duration }}s</span></div>
-                        <div class="flex justify-between"><span>Elev. Talones</span><span class="font-semibold">{{ daily_stats_yesterday.total_calf_raises }}</span></div>
-                        <div class="flex justify-between"><span>Curl Bíceps</span><span class="font-semibold">{{ daily_stats_yesterday.total_bicep_curls }}</span></div>
-                        <div class="flex justify-between"><span>Remo Inclinado</span><span class="font-semibold">{{ daily_stats_yesterday.total_bent_over_rows }}</span></div>
-                        <div class="flex justify-between"><span>Press Militar</span><span class="font-semibold">{{ daily_stats_yesterday.total_military_press }}</span></div>
-                        <div class="flex justify-between"><span>Ext. Codo</span><span class="font-semibold">{{ daily_stats_yesterday.total_tricep_extensions }}</span></div>
-                        <div class="flex justify-between"><span>Elev. Tronco</span><span class="font-semibold">{{ daily_stats_yesterday.total_sit_ups }}</span></div>
-                        <div class="flex justify-between"><span>Crunch Inv.</span><span class="font-semibold">{{ daily_stats_yesterday.total_reverse_crunches }}</span></div>
+                        <div class="flex justify-between"><span>Calorías</span><span class="font-semibold">{{
+                                daily_stats_yesterday.total_calories }}</span></div>
+                        <div class="flex justify-between"><span>Sentadillas</span><span class="font-semibold">{{
+                                daily_stats_yesterday.total_squats }}</span></div>
+                        <div class="flex justify-between"><span>Zancadas</span><span class="font-semibold">{{
+                                daily_stats_yesterday.total_lunges }}</span></div>
+                        <div class="flex justify-between"><span>Flexiones</span><span class="font-semibold">{{
+                                daily_stats_yesterday.total_pushups }}</span></div>
+                        <div class="flex justify-between"><span>Plancha</span><span class="font-semibold">{{
+                                daily_stats_yesterday.total_plank_duration }}s</span></div>
+                        <div class="flex justify-between"><span>Elev. Talones</span><span class="font-semibold">{{
+                                daily_stats_yesterday.total_calf_raises }}</span></div>
+                        <div class="flex justify-between"><span>Curl Bíceps</span><span class="font-semibold">{{
+                                daily_stats_yesterday.total_bicep_curls }}</span></div>
+                        <div class="flex justify-between"><span>Remo Inclinado</span><span class="font-semibold">{{
+                                daily_stats_yesterday.total_bent_over_rows }}</span></div>
+                        <div class="flex justify-between"><span>Press Militar</span><span class="font-semibold">{{
+                                daily_stats_yesterday.total_military_press }}</span></div>
+                        <div class="flex justify-between"><span>Ext. Codo</span><span class="font-semibold">{{
+                                daily_stats_yesterday.total_tricep_extensions }}</span></div>
+                        <div class="flex justify-between"><span>Elev. Tronco</span><span class="font-semibold">{{
+                                daily_stats_yesterday.total_sit_ups }}</span></div>
+                        <div class="flex justify-between"><span>Crunch Inv.</span><span class="font-semibold">{{
+                                daily_stats_yesterday.total_reverse_crunches }}</span></div>
                     </div>
                 </div>
             </div>
@@ -186,7 +215,8 @@
         <div class="card">
             <div class="card-header">
                 <h3 class="card-title">📅 Esta Semana vs Semana Pasada</h3>
-                <p class="text-sm text-gray-600">Del {{ inicio_semana_actual_quito.strftime('%d/%m') }} al {{ fin_semana_actual_quito.strftime('%d/%m/%Y') }}</p>
+                <p class="text-sm text-gray-600">Del {{ inicio_semana_actual_quito.strftime('%d/%m') }} al {{
+                    fin_semana_actual_quito.strftime('%d/%m/%Y') }}</p>
             </div>
 
             <div class="space-y-4">
@@ -211,11 +241,15 @@
                         {'name': 'Plancha', 'current_key': 'total_plank_duration', 'last_key': 'total_plank_duration'},
                         {'name': 'Elev. Talones', 'current_key': 'total_calf_raises', 'last_key': 'total_calf_raises'},
                         {'name': 'Curl Bíceps', 'current_key': 'total_bicep_curls', 'last_key': 'total_bicep_curls'},
-                        {'name': 'Remo Inclinado', 'current_key': 'total_bent_over_rows', 'last_key': 'total_bent_over_rows'},
-                        {'name': 'Press Militar', 'current_key': 'total_military_press', 'last_key': 'total_military_press'},
-                        {'name': 'Ext. Codo', 'current_key': 'total_tricep_extensions', 'last_key': 'total_tricep_extensions'},
+                        {'name': 'Remo Inclinado', 'current_key': 'total_bent_over_rows', 'last_key':
+                        'total_bent_over_rows'},
+                        {'name': 'Press Militar', 'current_key': 'total_military_press', 'last_key':
+                        'total_military_press'},
+                        {'name': 'Ext. Codo', 'current_key': 'total_tricep_extensions', 'last_key':
+                        'total_tricep_extensions'},
                         {'name': 'Elev. Tronco', 'current_key': 'total_sit_ups', 'last_key': 'total_sit_ups'},
-                        {'name': 'Crunch Inv.', 'current_key': 'total_reverse_crunches', 'last_key': 'total_reverse_crunches'}
+                        {'name': 'Crunch Inv.', 'current_key': 'total_reverse_crunches', 'last_key':
+                        'total_reverse_crunches'}
                         ] %}
 
                         {% for exercise in exercises_data %}
@@ -224,10 +258,12 @@
                         <div class="flex justify-between items-center">
                             <span class="text-sm">{{ exercise.name }}</span>
                             <div class="flex items-center space-x-2">
-                                <span class="text-xs font-medium {% if current > last %}text-green-600{% else %}text-red-600{% endif %}">
+                                <span
+                                    class="text-xs font-medium {% if current > last %}text-green-600{% else %}text-red-600{% endif %}">
                                     {{ current }} vs {{ last }}
                                 </span>
-                                <span class="text-xs px-2 py-1 rounded-full {% if current > last %}bg-green-100 text-green-800{% else %}bg-red-100 text-red-800{% endif %}">
+                                <span
+                                    class="text-xs px-2 py-1 rounded-full {% if current > last %}bg-green-100 text-green-800{% else %}bg-red-100 text-red-800{% endif %}">
                                     {% if last > 0 %}
                                     {% set change = ((current - last) / last * 100)|round(1) %}
                                     {% if change > 0 %}+{% endif %}{{ change }}%
@@ -283,9 +319,8 @@
                         <div>
                             <span class="font-medium text-gray-700">Semana del {{ week_start }}</span>
                             <span class="text-xs text-gray-500 block">
-                                {% set week_date = week_start|string %}
-                                {% set week_obj = week_date|to_date %}
-                                {% if week_obj and week_obj == inicio_semana_actual_quito %}(Esta semana){% endif %}
+                                {% if week_start == inicio_semana_actual_quito.strftime('%Y-%m-%d') %}(Esta semana){%
+                                endif %}
                             </span>
                         </div>
                         <div class="text-right">
@@ -323,7 +358,8 @@
                             {% set month_parts = month.split('-') %}
                             {% set year = month_parts[0] %}
                             {% set month_num = month_parts[1] %}
-                            {% set month_names = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'] %}
+                            {% set month_names = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio',
+                            'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'] %}
                             {{ month_names[month_num|int - 1] }} {{ year }}
                         </span>
                         <div class="text-right">
@@ -370,37 +406,39 @@
     // Pasar datos desde Flask a JavaScript
     const chartData = {
         labels: {{ chart_labels | tojson }},
-        caloriesBurned: {{ chart_data_calories_burned | tojson }},
-        caloriesConsumed: {{ chart_data_calories_consumed | tojson }},
-        netCalories: {{ chart_data_net_calories | tojson }},
-        bmr: {{ chart_data_bmr | tojson }},
-        exercise: {{ chart_data_exercise | tojson }}
+    caloriesBurned: { { chart_data_calories_burned | tojson } },
+    caloriesConsumed: { { chart_data_calories_consumed | tojson } },
+    netCalories: { { chart_data_net_calories | tojson } },
+    bmr: { { chart_data_bmr | tojson } },
+    exercise: { { chart_data_exercise | tojson } }
     };
 
     const exerciseDistribution = {
         'Sentadillas': {{ lifetime_totals.total_squats }},
-        'Zancadas': {{ lifetime_totals.total_lunges }},
-        'Flexiones': {{ lifetime_totals.total_pushups }},
-        'Elevación de Talones': {{ lifetime_totals.total_calf_raises }},
-        'Plancha': {{ lifetime_totals.total_plank_duration // 60 }},
-        'Curl de Bíceps': {{ lifetime_totals.total_bicep_curls }},
-        'Remo Inclinado': {{ lifetime_totals.total_bent_over_rows }},
-        'Press Militar': {{ lifetime_totals.total_military_press }},
-        'Extensión de Codo': {{ lifetime_totals.total_tricep_extensions }},
-        'Elevación de Tronco': {{ lifetime_totals.total_sit_ups }},
-        'Crunch Invertido': {{ lifetime_totals.total_reverse_crunches }},
-        'Peso Muerto': 0,
-        'Caminata': 0,
-        'Ciclismo': 0
-    };
+    'Zancadas': { { lifetime_totals.total_lunges } },
+    'Flexiones': { { lifetime_totals.total_pushups } },
+    'Elevación de Talones': { { lifetime_totals.total_calf_raises } },
+    'Plancha': {
+        {
+            lifetime_totals.total_plank_duration // 60 }},
+            'Curl de Bíceps': { { lifetime_totals.total_bicep_curls } },
+            'Remo Inclinado': { { lifetime_totals.total_bent_over_rows } },
+            'Press Militar': { { lifetime_totals.total_military_press } },
+            'Extensión de Codo': { { lifetime_totals.total_tricep_extensions } },
+            'Elevación de Tronco': { { lifetime_totals.total_sit_ups } },
+            'Crunch Invertido': { { lifetime_totals.total_reverse_crunches } },
+            'Peso Muerto': 0,
+                'Caminata': 0,
+                    'Ciclismo': 0
+        };
 
-    // Inicializar gráficos cuando el DOM esté listo
-    document.addEventListener('DOMContentLoaded', function () {
-        if (typeof initializeCharts === 'function') {
-            initializeCharts(chartData, exerciseDistribution);
-        } else {
-            console.error('initializeCharts function not found');
-        }
-    });
+        // Inicializar gráficos cuando el DOM esté listo
+        document.addEventListener('DOMContentLoaded', function () {
+            if (typeof initializeCharts === 'function') {
+                initializeCharts(chartData, exerciseDistribution);
+            } else {
+                console.error('initializeCharts function not found');
+            }
+        });
 </script>
 {% endblock %}
