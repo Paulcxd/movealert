@@ -212,7 +212,7 @@ def index():
         daily_stats['calories_consumed_today'] = calories_data[0]
         
         # Redondear el total final de calorías quemadas
-        daily_stats['calories_burned_today'] = round(daily_stats['calories_burned_today'], 2)
+        daily_stats['calories_burned_today'] = round(daily_stats['calories_burned_today'], 1)
 
     except psycopg2.Error as e:
         flash(f'Error de base de datos al cargar el dashboard: {e}', 'error')

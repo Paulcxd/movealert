@@ -162,7 +162,7 @@
                 <p class="text-sm text-gray-600">Ejercicios completados</p>
             </div>
             <div class="bg-white p-4 rounded-lg shadow-sm">
-                <p class="text-2xl font-bold text-blue-600">{{ daily_stats.calories_burned_today | round(1) }}</p>
+                <p class="text-2xl font-bold text-blue-600">{{ "%.1f"|format(daily_stats.calories_burned_today) }}</p>
                 <p class="text-sm text-gray-600">Kcal quemadas</p>
             </div>
             <div class="bg-white p-4 rounded-lg shadow-sm">
