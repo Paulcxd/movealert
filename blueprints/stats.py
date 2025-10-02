@@ -166,7 +166,6 @@ def get_daily_exercise_summary(user_id, target_date_quito, conn, cur):
     daily_summary['total_plank_duration'] = plank_result[0]
     daily_summary['total_calories'] += float(plank_result[1])
 
-    # EJERCICIOS CON PESAS - COLUMNA CORRECTA: repetitions (plural)
     bicep_curls_result = fetch_sums('bicep_curl_entries', 'repetitions', user_id, inicio_utc, fin_utc)
     daily_summary['total_bicep_curls'] = bicep_curls_result[0]
     daily_summary['total_calories'] += float(bicep_curls_result[1])
@@ -191,8 +190,6 @@ def get_daily_exercise_summary(user_id, target_date_quito, conn, cur):
     daily_summary['total_reverse_crunches'] = reverse_crunches_result[0]
     daily_summary['total_calories'] += float(reverse_crunches_result[1])
 
-    # Ejercicios cardiovasculares y otros - CORREGIDOS
-    # Peso muerto
     dumbbell_deadlift_result = fetch_sums('dumbbell_deadlift_entries', 'dumbbell_deadlifts_count', user_id, inicio_utc, fin_utc)
     daily_summary['total_calories'] += float(dumbbell_deadlift_result[1])
 
@@ -598,6 +595,8 @@ def progress():
         lifetime_totals['total_sit_ups'] = cur.fetchone()[0]
         cur.execute("SELECT COALESCE(SUM(repetitions), 0) FROM reverse_crunch_entries WHERE user_id = %s", (user_id,))
         lifetime_totals['total_reverse_crunches'] = cur.fetchone()[0]
+        cur.execute("SELECT COALESCE(SUM(dumbbell_deadlifts_count), 0) FROM dumbbell_deadlift_entries WHERE user_id = %s", (user_id,))
+        lifetime_totals['total_dumbbell_deadlifts'] = cur.fetchone()[0]
 
         print(f"✅ Totales de por vida calculados")
 

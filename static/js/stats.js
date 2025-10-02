@@ -7,6 +7,7 @@ function initializeCharts(chartData, exerciseDistribution) {
 }
 
 function initializeDailyChart(chartData) {
+    console.log('📊 Datos recibidos para gráfico:', chartData); 
     const dailyChartCtx = document.getElementById('dailyChart');
     if (!dailyChartCtx || !chartData.labels || chartData.labels.length === 0) {
         console.log('No hay datos para el gráfico diario');
