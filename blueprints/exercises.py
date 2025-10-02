@@ -91,9 +91,7 @@ def register_exercise():
         cur.execute("SELECT exercise_name FROM exercise_met_values ORDER BY exercise_name")
         exercise_types_raw = [row[0] for row in cur.fetchall()]
         
-        # Agregar ejercicios de cardio que no están en MET values
-        cardio_exercises = ['Caminata', 'Ciclismo']
-        all_exercises = exercise_types_raw + cardio_exercises
+        all_exercises = exercise_types_raw 
         
         # Aplicar emojis solo para visualización
         exercise_types = [emoji_map.get(exercise, exercise) for exercise in all_exercises]
