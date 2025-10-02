@@ -119,67 +119,38 @@ def index():
             })
 
         # --- Cargar metas diarias del usuario ---
-        # Verificar si existe la columna goal_calories_consumed
+        # Verificar qué columnas existen
         cur.execute("""
             SELECT column_name 
             FROM information_schema.columns 
-            WHERE table_name='user_goals' AND column_name='goal_calories_consumed'
+            WHERE table_name='user_goals' AND table_schema='public'
+            ORDER BY column_name
         """)
-        has_calories_consumed = cur.fetchone() is not None
+        existing_columns = [row[0] for row in cur.fetchall()]
         
-        if has_calories_consumed:
-            cur.execute("""
-                SELECT goal_calories_burned, goal_total_squats, goal_total_lunges, goal_total_pushups, 
-                    goal_total_calf_raises, goal_total_plank_duration, goal_total_bicep_curls, 
-                    goal_total_bent_over_rows, goal_total_military_press, goal_total_tricep_extensions, 
-                    goal_total_sit_ups, goal_total_reverse_crunches, goal_calories_consumed
-                FROM user_goals WHERE user_id = %s
-            """, (user_id,))
-        else:
-            cur.execute("""
-                SELECT goal_calories_burned, goal_total_squats, goal_total_lunges, goal_total_pushups, 
-                    goal_total_calf_raises, goal_total_plank_duration, goal_total_bicep_curls, 
-                    goal_total_bent_over_rows, goal_total_military_press, goal_total_tricep_extensions, 
-                    goal_total_sit_ups, goal_total_reverse_crunches
-                FROM user_goals WHERE user_id = %s
-            """, (user_id,))
+        # Construir la consulta dinámicamente con todas las columnas que necesitamos
+        select_columns = []
+        expected_columns = [
+            'goal_calories_burned', 'goal_total_squats', 'goal_total_lunges', 
+            'goal_total_pushups', 'goal_total_calf_raises', 'goal_total_plank_duration',
+            'goal_total_bicep_curls', 'goal_total_bent_over_rows', 'goal_total_military_press',
+            'goal_total_tricep_extensions', 'goal_total_sit_ups', 'goal_total_reverse_crunches',
+            'goal_total_dumbbell_deadlifts', 'goal_calories_consumed'
+        ]
         
-        user_goals_data = cur.fetchone()
+        for col in expected_columns:
+            if col in existing_columns:
+                select_columns.append(col)
 
-        if user_goals_data:
-            if has_calories_consumed and len(user_goals_data) > 12:
-                daily_goals = {
-                    'goal_calories_burned': user_goals_data[0],
-                    'goal_total_squats': user_goals_data[1],
-                    'goal_total_lunges': user_goals_data[2],
-                    'goal_total_pushups': user_goals_data[3],
-                    'goal_total_calf_raises': user_goals_data[4],
-                    'goal_total_plank_duration': user_goals_data[5],
-                    'goal_total_bicep_curls': user_goals_data[6],
-                    'goal_total_bent_over_rows': user_goals_data[7],
-                    'goal_total_military_press': user_goals_data[8],
-                    'goal_total_tricep_extensions': user_goals_data[9],
-                    'goal_total_sit_ups': user_goals_data[10],
-                    'goal_total_reverse_crunches': user_goals_data[11],
-                    'goal_calories_consumed': user_goals_data[12]
-                }
-            else:
-                # Sin goal_calories_consumed
-                daily_goals = {
-                    'goal_calories_burned': user_goals_data[0],
-                    'goal_total_squats': user_goals_data[1],
-                    'goal_total_lunges': user_goals_data[2],
-                    'goal_total_pushups': user_goals_data[3],
-                    'goal_total_calf_raises': user_goals_data[4],
-                    'goal_total_plank_duration': user_goals_data[5],
-                    'goal_total_bicep_curls': user_goals_data[6],
-                    'goal_total_bent_over_rows': user_goals_data[7],
-                    'goal_total_military_press': user_goals_data[8],
-                    'goal_total_tricep_extensions': user_goals_data[9],
-                    'goal_total_sit_ups': user_goals_data[10],
-                    'goal_total_reverse_crunches': user_goals_data[11],
-                    'goal_calories_consumed': 2000  # Valor por defecto
-                }
+        if select_columns:
+            query = f"SELECT {', '.join(select_columns)} FROM user_goals WHERE user_id = %s"
+            cur.execute(query, (user_id,))
+            user_goals_data = cur.fetchone()
+            
+            if user_goals_data:
+                # Mapear los datos a las claves correspondientes
+                for i, col in enumerate(select_columns):
+                    daily_goals[col] = user_goals_data[i]
 
         # --- Calcular estadísticas del día ---
         ecuador_tz = timezone(timedelta(hours=-5))
