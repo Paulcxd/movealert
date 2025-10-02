@@ -119,15 +119,6 @@ def index():
             })
 
         # --- Cargar metas diarias del usuario ---
-        cur.execute("""
-            SELECT goal_calories_burned, goal_total_squats, goal_total_lunges, goal_total_pushups, 
-                goal_total_calf_raises, goal_total_plank_duration, goal_total_bicep_curls, 
-                goal_total_bent_over_rows, goal_total_military_press, goal_total_tricep_extensions, 
-                goal_total_sit_ups, goal_total_reverse_crunches, goal_calories_consumed
-            FROM user_goals WHERE user_id = %s
-        """, (user_id,))
-        user_goals_data = cur.fetchone()
-
         # Verificar si existe la columna goal_calories_consumed
         cur.execute("""
             SELECT column_name 
@@ -144,12 +135,16 @@ def index():
                     goal_total_sit_ups, goal_total_reverse_crunches, goal_calories_consumed
                 FROM user_goals WHERE user_id = %s
             """, (user_id,))
-            user_goals_data = cur.fetchone()
-
-    except psycopg2.Error as e:
-        print(f"Error checking user goals: {e}")
-        user_goals_data = None
-
+        else:
+            cur.execute("""
+                SELECT goal_calories_burned, goal_total_squats, goal_total_lunges, goal_total_pushups, 
+                    goal_total_calf_raises, goal_total_plank_duration, goal_total_bicep_curls, 
+                    goal_total_bent_over_rows, goal_total_military_press, goal_total_tricep_extensions, 
+                    goal_total_sit_ups, goal_total_reverse_crunches
+                FROM user_goals WHERE user_id = %s
+            """, (user_id,))
+        
+        user_goals_data = cur.fetchone()
 
         if user_goals_data:
             if has_calories_consumed and len(user_goals_data) > 12:
