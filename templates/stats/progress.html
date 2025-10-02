@@ -414,13 +414,13 @@
     // Pasar datos desde Flask a JavaScript
     const chartData = {
         labels: {{ chart_labels | tojson }},
-    caloriesBurned: { { chart_data_calories_burned | tojson } },
-    caloriesConsumed: { { chart_data_calories_consumed | tojson } },
-    netCalories: { { chart_data_net_calories | tojson } },
-    bmr: { { chart_data_bmr | tojson } },
-    exercise: { { chart_data_exercise | tojson } }
+        caloriesBurned: {{ chart_data_calories_burned | tojson }},
+        caloriesConsumed: {{ chart_data_calories_consumed | tojson }},
+        netCalories: {{ chart_data_net_calories | tojson }},
+        bmr: {{ chart_data_bmr | tojson }},
+        exercise: {{ chart_data_exercise | tojson }}
     };
-
+    
     const exerciseDistribution = {
         'Sentadillas': {{ lifetime_totals.total_squats }},
     'Zancadas': { { lifetime_totals.total_lunges } },

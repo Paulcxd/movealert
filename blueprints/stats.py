@@ -140,6 +140,9 @@ def get_daily_exercise_summary(user_id, target_date_quito, conn, cur):
                 FROM {table_name} 
                 WHERE user_id = %s AND timestamp BETWEEN %s AND %s
             """, (user_id, inicio_utc, fin_utc))
+            # Después de obtener walking y cycling, añade estos prints:
+            print(f"🚶 Walking: {walking_result} para fecha {target_date_quito}")
+            print(f"🚴 Cycling: {cycling_result} para fecha {target_date_quito}")
             return cur.fetchone()
         except Exception as e:
             print(f"Error en tabla {table_name} columna {count_col}: {e}")
@@ -360,6 +363,9 @@ def update_daily_calorie_balance(user_id, target_date_quito, conn, cur):
             updated_at = CURRENT_TIMESTAMP
     """, (user_id, target_date_quito, daily_summary['calories_consumed'], 
           daily_summary['total_calories'], user_bmr_daily, total_calories_out, net_calories))
+    print(f"💾 Guardando balance para {target_date_quito}:")
+    print(f"   - Ejercicio: {daily_summary['total_calories']} Kcal")
+    print(f"   - Consumidas: {daily_summary['calories_consumed']} Kcal")
 
 def get_daily_balance_history(user_id, days=30):
     """Obtiene el historial de balance calórico"""
