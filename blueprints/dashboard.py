@@ -48,6 +48,8 @@ def index():
         'goal_total_sit_ups': 50,
         'goal_total_reverse_crunches': 45,
         'goal_total_dumbbell_deadlifts': 40,
+        'goal_walking_calories': 100,
+        'goal_cycling_calories': 150,        
         'goal_calories_consumed': 2000
     }
     daily_goals = DEFAULT_DASHBOARD_GOALS.copy()

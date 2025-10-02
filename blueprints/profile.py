@@ -24,6 +24,8 @@ DEFAULT_DAILY_GOALS = {
     'goal_total_sit_ups': 50,
     'goal_total_reverse_crunches': 45,
     'goal_total_dumbbell_deadlifts': 40,
+    'goal_walking_calories': 100,  
+    'goal_cycling_calories': 150,     
     'goal_calories_consumed': 2000
 }
 
@@ -99,7 +101,7 @@ def settings():
             'goal_total_pushups', 'goal_total_calf_raises', 'goal_total_plank_duration',
             'goal_total_bicep_curls', 'goal_total_bent_over_rows', 'goal_total_military_press',
             'goal_total_tricep_extensions', 'goal_total_sit_ups', 'goal_total_reverse_crunches',
-            'goal_total_dumbbell_deadlifts', 'goal_calories_consumed'
+            'goal_total_dumbbell_deadlifts', 'goal_walking_calories', 'goal_cycling_calories','goal_calories_consumed'
         ]
         
         for col in expected_columns:
