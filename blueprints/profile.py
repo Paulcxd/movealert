@@ -46,7 +46,7 @@ def settings():
 
         # --- Cargar datos del perfil del usuario ---
         cur.execute(
-            "SELECT username, gender, birth_date, height_cm, weight_kg FROM user_profiles WHERE id = %s",
+            "SELECT username, gender, birth_date, height_cm, weight_kg, bmr FROM user_profiles WHERE id = %s",
             (user_id,)
         )
         user_profile_data = cur.fetchone()
