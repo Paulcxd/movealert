@@ -8,12 +8,14 @@ def calculate_bmr(weight_kg, height_cm, age, gender):
         weight_kg: Peso en kilogramos
         height_cm: Altura en centímetros
         age: Edad en años
-        gender: 'male' o 'female'
+        gender: 'male' o 'female' (case insensitive)
     
     Returns:
         BMR en calorías por día
     """
-    if gender == 'male':
+    gender_lower = gender.lower() if gender else 'male'  # Convertir a minúsculas
+    
+    if gender_lower == 'male':
         bmr = 88.362 + (13.397 * weight_kg) + (4.799 * height_cm) - (5.677 * age)
     else:  # female
         bmr = 447.593 + (9.247 * weight_kg) + (3.098 * height_cm) - (4.330 * age)
