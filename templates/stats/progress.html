@@ -397,6 +397,14 @@
             </a>
         </div>
     </div>
+    <!-- DEBUG: Ver datos del gráfico -->
+    <div class="mt-8 p-4 bg-yellow-50 rounded-lg hidden"> <!-- Agrega "hidden" para ocultarlo después de verificar -->
+        <h3 class="font-bold mb-2">DEBUG - Datos del Gráfico:</h3>
+        <p><strong>Labels:</strong> {{ chart_labels|length }}</p>
+        <p><strong>Calorías Ejercicio:</strong> {{ chart_data_exercise }}</p>
+        <p><strong>Calorías Consumidas:</strong> {{ chart_data_calories_consumed }}</p>
+        <p><strong>BMR:</strong> {{ chart_data_bmr }}</p>
+    </div>
 </div>
 
 <!-- Scripts -->
@@ -485,3 +493,4 @@
         }
     });
 </script>
+{% endblock %}
