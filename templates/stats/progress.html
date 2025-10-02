@@ -397,100 +397,49 @@
             </a>
         </div>
     </div>
-    <!-- DEBUG: Ver datos del gráfico -->
-    <div class="mt-8 p-4 bg-yellow-50 rounded-lg hidden"> <!-- Agrega "hidden" para ocultarlo después de verificar -->
-        <h3 class="font-bold mb-2">DEBUG - Datos del Gráfico:</h3>
-        <p><strong>Labels:</strong> {{ chart_labels|length }}</p>
-        <p><strong>Calorías Ejercicio:</strong> {{ chart_data_exercise }}</p>
-        <p><strong>Calorías Consumidas:</strong> {{ chart_data_calories_consumed }}</p>
-        <p><strong>BMR:</strong> {{ chart_data_bmr }}</p>
-    </div>
 </div>
 
 <!-- Scripts -->
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script src="{{ url_for('static', filename='js/stats.js') }}"></script>
 <script>
-    // Pasar datos desde Flask a JavaScript
     const chartData = {
         labels: {{ chart_labels | tojson }},
-        caloriesBurned: {{ chart_data_calories_burned | tojson }},
-        caloriesConsumed: {{ chart_data_calories_consumed | tojson }},
-        netCalories: {{ chart_data_net_calories | tojson }},
-        bmr: {{ chart_data_bmr | tojson }},
-        exercise: {{ chart_data_exercise | tojson }}
-    };
-    
-    const exerciseDistribution = {
-        'Sentadillas': {{ lifetime_totals.total_squats }},
-        'Zancadas': {{ lifetime_totals.total_lunges }},
-        'Flexiones': {{ lifetime_totals.total_pushups }},
-        'Elevación de Talones': {{ lifetime_totals.total_calf_raises }},
-        'Plancha': {{ lifetime_totals.total_plank_duration // 60 }},
-        'Curl de Bíceps': {{ lifetime_totals.total_bicep_curls }},
-        'Remo Inclinado': {{ lifetime_totals.total_bent_over_rows }},
-        'Press Militar': {{ lifetime_totals.total_military_press }},
-        'Extensión de Codo': {{ lifetime_totals.total_tricep_extensions }},
-        'Elevación de Tronco': {{ lifetime_totals.total_sit_ups }},
-        'Crunch Invertido': {{ lifetime_totals.total_reverse_crunches }},
-        'Peso Muerto': {{ lifetime_totals.total_dumbbell_deadlifts }},
-        'Caminata': 0,
-        'Ciclismo': 0
-    };
-
-    // Inicializar gráficos cuando el DOM esté listo
-    document.addEventListener('DOMContentLoaded', function () {
-        console.log('Datos de grafico:', chartData);
-        console.log('Distribucion de ejercicios:', exerciseDistribution);
-        
-        if (typeof initializeCharts === 'function') {
-            initializeCharts(chartData, exerciseDistribution);
-        } else {
-            console.error('initializeCharts function not found');
-        }
-    });
-</script>
-{% endblock %}<!-- Scripts -->
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-<script src="{{ url_for('static', filename='js/stats.js') }}"></script>
-<script>
-    // Pasar datos desde Flask a JavaScript
-    const chartData = {
-        labels: {{ chart_labels | tojson }},
-        caloriesBurned: {{ chart_data_calories_burned | tojson }},
-        caloriesConsumed: {{ chart_data_calories_consumed | tojson }},
-        netCalories: {{ chart_data_net_calories | tojson }},
-        bmr: {{ chart_data_bmr | tojson }},
-        exercise: {{ chart_data_exercise | tojson }}
+    caloriesBurned: { { chart_data_calories_burned | tojson } },
+    caloriesConsumed: { { chart_data_calories_consumed | tojson } },
+    netCalories: { { chart_data_net_calories | tojson } },
+    bmr: { { chart_data_bmr | tojson } },
+    exercise: { { chart_data_exercise | tojson } }
     };
 
     const exerciseDistribution = {
         'Sentadillas': {{ lifetime_totals.total_squats }},
-        'Zancadas': {{ lifetime_totals.total_lunges }},
-        'Flexiones': {{ lifetime_totals.total_pushups }},
-        'Elevación de Talones': {{ lifetime_totals.total_calf_raises }},
-        'Plancha': {{ lifetime_totals.total_plank_duration // 60 }},
-        'Curl de Bíceps': {{ lifetime_totals.total_bicep_curls }},
-        'Remo Inclinado': {{ lifetime_totals.total_bent_over_rows }},
-        'Press Militar': {{ lifetime_totals.total_military_press }},
-        'Extensión de Codo': {{ lifetime_totals.total_tricep_extensions }},
-        'Elevación de Tronco': {{ lifetime_totals.total_sit_ups }},
-        'Crunch Invertido': {{ lifetime_totals.total_reverse_crunches }},
-        'Peso Muerto': {{ lifetime_totals.total_dumbbell_deadlifts }},
-        'Caminata': 0,
-        'Ciclismo': 0
-    };
+    'Zancadas': { { lifetime_totals.total_lunges } },
+    'Flexiones': { { lifetime_totals.total_pushups } },
+    'Elevación de Talones': { { lifetime_totals.total_calf_raises } },
+    'Plancha': {
+        {
+            lifetime_totals.total_plank_duration // 60 }},
+            'Curl de Bíceps': { { lifetime_totals.total_bicep_curls } },
+            'Remo Inclinado': { { lifetime_totals.total_bent_over_rows } },
+            'Press Militar': { { lifetime_totals.total_military_press } },
+            'Extensión de Codo': { { lifetime_totals.total_tricep_extensions } },
+            'Elevación de Tronco': { { lifetime_totals.total_sit_ups } },
+            'Crunch Invertido': { { lifetime_totals.total_reverse_crunches } },
+            'Peso Muerto': { { lifetime_totals.total_dumbbell_deadlifts } },
+            'Caminata': 0,
+                'Ciclismo': 0
+        };
 
-    // Inicializar gráficos cuando el DOM esté listo
-    document.addEventListener('DOMContentLoaded', function () {
-        console.log('Datos de gráfico:', chartData);
-        console.log('Distribución de ejercicios:', exerciseDistribution);
-        
-        if (typeof initializeCharts === 'function') {
-            initializeCharts(chartData, exerciseDistribution);
-        } else {
-            console.error('initializeCharts function not found');
-        }
-    });
+        document.addEventListener('DOMContentLoaded', function () {
+            console.log('Datos de grafico:', chartData);
+            console.log('Distribucion de ejercicios:', exerciseDistribution);
+
+            if (typeof initializeCharts === 'function') {
+                initializeCharts(chartData, exerciseDistribution);
+            } else {
+                console.error('initializeCharts function not found');
+            }
+        });
 </script>
 {% endblock %}
