@@ -91,6 +91,11 @@ def register_exercise():
         cur.execute("SELECT exercise_name FROM exercise_met_values ORDER BY exercise_name")
         exercise_types_raw = [row[0] for row in cur.fetchall()]
         
+        # Obtener valores MET para mostrar en la plantilla
+        cur.execute("SELECT exercise_name, met_value FROM exercise_met_values")
+        met_values_raw = cur.fetchall()
+        met_values = {name: float(value) for name, value in met_values_raw}
+
         all_exercises = exercise_types_raw 
         
         # Aplicar emojis solo para visualización
@@ -201,7 +206,7 @@ def register_exercise():
         if error:
             flash(error, 'error')
 
-    return render_template('register_exercise.html', exercise_types=exercise_types, exercise_time_factors=EXERCISE_TIME_FACTORS)
+    return render_template('register_exercise.html', exercise_types=exercise_types, exercise_time_factors=EXERCISE_TIME_FACTORS, met_values=met_values)
 
 # Rutas para eliminar entradas (actualizadas para usar los nuevos nombres de tablas y URLs)
 @exercises_bp.route('/delete/<string:exercise_type>/<int:entry_id>', methods=('POST',))
