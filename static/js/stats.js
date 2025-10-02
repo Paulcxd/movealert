@@ -402,11 +402,15 @@ function setupChartResize() {
     window.addEventListener('resize', function() {
         clearTimeout(resizeTimeout);
         resizeTimeout = setTimeout(function() {
-            if (window.dailyChart) {
-                window.dailyChart.resize();
-            }
-            if (window.distributionChart) {
-                window.distributionChart.resize();
+            try {
+                if (window.dailyChart && typeof window.dailyChart.resize === 'function') {
+                    window.dailyChart.resize();
+                }
+                if (window.distributionChart && typeof window.distributionChart.resize === 'function') {
+                    window.distributionChart.resize();
+                }
+            } catch (error) {
+                console.log('Chart resize error:', error);
             }
         }, 250);
     });

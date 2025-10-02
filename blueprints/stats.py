@@ -134,12 +134,16 @@ def get_daily_exercise_summary(user_id, target_date_quito, conn, cur):
 
     # Helper para obtener sumas de un ejercicio y sus calorías para un día
     def fetch_sums(table_name, count_col, user_id, inicio_utc, fin_utc):
-        cur.execute(f"""
-            SELECT COALESCE(SUM({count_col}), 0), COALESCE(SUM(calories_burned), 0.0) 
-            FROM {table_name} 
-            WHERE user_id = %s AND timestamp BETWEEN %s AND %s
-        """, (user_id, inicio_utc, fin_utc))
-        return cur.fetchone()
+        try:
+            cur.execute(f"""
+                SELECT COALESCE(SUM({count_col}), 0), COALESCE(SUM(calories_burned), 0.0) 
+                FROM {table_name} 
+                WHERE user_id = %s AND timestamp BETWEEN %s AND %s
+            """, (user_id, inicio_utc, fin_utc))
+            return cur.fetchone()
+        except Exception as e:
+            print(f"Error en tabla {table_name} columna {count_col}: {e}")
+            return (0, 0.0)
 
     # Ejercicios de fuerza
     squats_result = fetch_sums('squat_entries', 'squats_count', user_id, inicio_utc, fin_utc)
@@ -162,6 +166,7 @@ def get_daily_exercise_summary(user_id, target_date_quito, conn, cur):
     daily_summary['total_plank_duration'] = plank_result[0]
     daily_summary['total_calories'] += float(plank_result[1])
 
+    # EJERCICIOS CON PESAS - COLUMNA CORRECTA: repetitions (plural)
     bicep_curls_result = fetch_sums('bicep_curl_entries', 'repetitions', user_id, inicio_utc, fin_utc)
     daily_summary['total_bicep_curls'] = bicep_curls_result[0]
     daily_summary['total_calories'] += float(bicep_curls_result[1])
@@ -186,15 +191,34 @@ def get_daily_exercise_summary(user_id, target_date_quito, conn, cur):
     daily_summary['total_reverse_crunches'] = reverse_crunches_result[0]
     daily_summary['total_calories'] += float(reverse_crunches_result[1])
 
-    # Ejercicios cardiovasculares y otros
+    # Ejercicios cardiovasculares y otros - CORREGIDOS
+    # Peso muerto
     dumbbell_deadlift_result = fetch_sums('dumbbell_deadlift_entries', 'repetitions', user_id, inicio_utc, fin_utc)
     daily_summary['total_calories'] += float(dumbbell_deadlift_result[1])
 
-    walking_result = fetch_sums('walking_entries', 'duration_seconds', user_id, inicio_utc, fin_utc)
-    daily_summary['total_calories'] += float(walking_result[1])
+    # Caminata - usar duration_minutes
+    try:
+        cur.execute("""
+            SELECT COALESCE(SUM(duration_minutes), 0), COALESCE(SUM(calories_burned), 0.0) 
+            FROM walking_entries 
+            WHERE user_id = %s AND timestamp BETWEEN %s AND %s
+        """, (user_id, inicio_utc, fin_utc))
+        walking_result = cur.fetchone()
+        daily_summary['total_calories'] += float(walking_result[1])
+    except Exception as e:
+        print(f"Error en walking_entries: {e}")
 
-    cycling_result = fetch_sums('cycling_entries', 'duration_seconds', user_id, inicio_utc, fin_utc)
-    daily_summary['total_calories'] += float(cycling_result[1])
+    # Ciclismo
+    try:
+        cur.execute("""
+            SELECT COALESCE(SUM(calories_burned), 0.0) 
+            FROM cycling_entries 
+            WHERE user_id = %s AND timestamp BETWEEN %s AND %s
+        """, (user_id, inicio_utc, fin_utc))
+        cycling_result = cur.fetchone()
+        daily_summary['total_calories'] += float(cycling_result[0])
+    except Exception as e:
+        print(f"Error en cycling_entries: {e}")
 
     # --- OBTENER CALORÍAS CONSUMIDAS Y BMR PARA EL DÍA ---
     # Calorías consumidas
