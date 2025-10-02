@@ -137,7 +137,7 @@ def index():
             'goal_total_pushups', 'goal_total_calf_raises', 'goal_total_plank_duration',
             'goal_total_bicep_curls', 'goal_total_bent_over_rows', 'goal_total_military_press',
             'goal_total_tricep_extensions', 'goal_total_sit_ups', 'goal_total_reverse_crunches',
-            'goal_total_dumbbell_deadlifts', 'goal_calories_consumed'
+            'goal_total_dumbbell_deadlifts', 'goal_calories_consumed', 'goal_walking_calories', 'goal_cycling_calories'  
         ]
         
         for col in expected_columns:
@@ -169,7 +169,8 @@ def index():
             """, (user_id, start_of_day_utc, end_of_day_utc))
             data = cur.fetchone()
             daily_stats[stats_key] = data[0]
-            daily_stats['calories_burned_today'] = round(daily_stats['calories_burned_today'] + float(data[1]), 1)
+            # Redondear cada suma individualmente
+            daily_stats['calories_burned_today'] += round(float(data[1]), 1)
 
         # Ejercicios con repeticiones
         get_daily_stats('squat_entries', 'squats_count', 'total_squats')
@@ -193,7 +194,7 @@ def index():
         """, (user_id, start_of_day_utc, end_of_day_utc))
         walking_data = cur.fetchone()
         daily_stats['total_walking_calories'] = float(walking_data[0])
-        daily_stats['calories_burned_today'] = round(daily_stats['calories_burned_today'] + float(walking_data[0]), 1)
+        daily_stats['calories_burned_today'] += round(float(walking_data[0]), 1)
         
         cur.execute("""
             SELECT COALESCE(SUM(calories_burned), 0.0) 
@@ -202,7 +203,7 @@ def index():
         """, (user_id, start_of_day_utc, end_of_day_utc))
         cycling_data = cur.fetchone()
         daily_stats['total_cycling_calories'] = float(cycling_data[0])
-        daily_stats['calories_burned_today'] = round(daily_stats['calories_burned_today'] + float(cycling_data[0]), 1)
+        daily_stats['calories_burned_today'] += round(float(cycling_data[0]), 1)
         
         # Calorías consumidas hoy
         cur.execute("""
