@@ -127,7 +127,7 @@ def get_daily_exercise_summary(user_id, target_date_quito, conn, cur):
         """, (user_id, inicio_utc, fin_utc))
         return cur.fetchone()
 
-    # Ejercicios originales
+    # Ejercicios 
     squats_result = fetch_sums('squat_entries', 'squats_count', user_id, inicio_utc, fin_utc)
     daily_summary['total_squats'] = squats_result[0]
     daily_summary['total_calories'] += float(squats_result[1])
@@ -148,7 +148,6 @@ def get_daily_exercise_summary(user_id, target_date_quito, conn, cur):
     daily_summary['total_plank_duration'] = plank_result[0]
     daily_summary['total_calories'] += float(plank_result[1])
 
-    # Nuevos ejercicios
     bicep_curls_result = fetch_sums('bicep_curl_entries', 'repetitions', user_id, inicio_utc, fin_utc)
     daily_summary['total_bicep_curls'] = bicep_curls_result[0]
     daily_summary['total_calories'] += float(bicep_curls_result[1])
@@ -453,8 +452,6 @@ def progress():
         lifetime_totals['total_calories'] += float(cur.fetchone()[0])
         cur.execute("SELECT COALESCE(SUM(calories_burned), 0.0) FROM plank_entries WHERE user_id = %s", (user_id,))
         lifetime_totals['total_calories'] += float(cur.fetchone()[0])
-        
-        # Nuevos ejercicios
         cur.execute("SELECT COALESCE(SUM(calories_burned), 0.0) FROM bicep_curl_entries WHERE user_id = %s", (user_id,))
         lifetime_totals['total_calories'] += float(cur.fetchone()[0])
         cur.execute("SELECT COALESCE(SUM(calories_burned), 0.0) FROM bent_over_row_entries WHERE user_id = %s", (user_id,))
