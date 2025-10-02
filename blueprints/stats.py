@@ -59,9 +59,13 @@ def get_first_exercise_date(user_id):
                 UNION ALL SELECT timestamp FROM tricep_extension_entries WHERE user_id = %s
                 UNION ALL SELECT timestamp FROM sit_up_entries WHERE user_id = %s
                 UNION ALL SELECT timestamp FROM reverse_crunch_entries WHERE user_id = %s
+                UNION ALL SELECT timestamp FROM dumbbell_deadlift_entries WHERE user_id = %s
+                UNION ALL SELECT timestamp FROM walking_entries WHERE user_id = %s
+                UNION ALL SELECT timestamp FROM cycling_entries WHERE user_id = %s
                 UNION ALL SELECT created_at FROM calorie_entries WHERE user_id = %s
             ) AS all_dates
-        """, (user_id, user_id, user_id, user_id, user_id, user_id, user_id, user_id, user_id, user_id, user_id, user_id))
+        """, (user_id, user_id, user_id, user_id, user_id, user_id, user_id, user_id, 
+              user_id, user_id, user_id, user_id, user_id, user_id, user_id))
         
         result = cur.fetchone()
         if result and result[0]:
@@ -137,7 +141,7 @@ def get_daily_exercise_summary(user_id, target_date_quito, conn, cur):
         """, (user_id, inicio_utc, fin_utc))
         return cur.fetchone()
 
-    # Ejercicios 
+    # Ejercicios de fuerza
     squats_result = fetch_sums('squat_entries', 'squats_count', user_id, inicio_utc, fin_utc)
     daily_summary['total_squats'] = squats_result[0]
     daily_summary['total_calories'] += float(squats_result[1])
@@ -181,6 +185,16 @@ def get_daily_exercise_summary(user_id, target_date_quito, conn, cur):
     reverse_crunches_result = fetch_sums('reverse_crunch_entries', 'repetitions', user_id, inicio_utc, fin_utc)
     daily_summary['total_reverse_crunches'] = reverse_crunches_result[0]
     daily_summary['total_calories'] += float(reverse_crunches_result[1])
+
+    # Ejercicios cardiovasculares y otros
+    dumbbell_deadlift_result = fetch_sums('dumbbell_deadlift_entries', 'repetitions', user_id, inicio_utc, fin_utc)
+    daily_summary['total_calories'] += float(dumbbell_deadlift_result[1])
+
+    walking_result = fetch_sums('walking_entries', 'duration_seconds', user_id, inicio_utc, fin_utc)
+    daily_summary['total_calories'] += float(walking_result[1])
+
+    cycling_result = fetch_sums('cycling_entries', 'duration_seconds', user_id, inicio_utc, fin_utc)
+    daily_summary['total_calories'] += float(cycling_result[1])
 
     # --- OBTENER CALORÍAS CONSUMIDAS Y BMR PARA EL DÍA ---
     # Calorías consumidas
@@ -263,8 +277,17 @@ def get_weekly_stats(user_id, inicio_semana_utc, fin_semana_utc):
                 UNION ALL
                 SELECT calories_burned, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, repetitions
                 FROM reverse_crunch_entries WHERE user_id = %s AND timestamp BETWEEN %s AND %s
+                UNION ALL
+                SELECT calories_burned, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+                FROM dumbbell_deadlift_entries WHERE user_id = %s AND timestamp BETWEEN %s AND %s
+                UNION ALL
+                SELECT calories_burned, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+                FROM walking_entries WHERE user_id = %s AND timestamp BETWEEN %s AND %s
+                UNION ALL
+                SELECT calories_burned, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+                FROM cycling_entries WHERE user_id = %s AND timestamp BETWEEN %s AND %s
             ) as combined
-        """, (user_id, inicio_semana_utc, fin_semana_utc) * 11)
+        """, (user_id, inicio_semana_utc, fin_semana_utc) * 14)
         
         result = cur.fetchone()
         return {
@@ -368,6 +391,57 @@ def get_daily_balance_history(user_id, days=30):
         if conn:
             conn.close()
 
+def get_calories_summary_from_balances(user_id):
+    """Obtiene resumen de calorías por semana y mes desde la tabla de balances"""
+    conn = get_db_connection()
+    try:
+        cur = conn.cursor()
+        
+        # Obtener todos los balances ordenados por fecha
+        cur.execute("""
+            SELECT date, calories_exercise, calories_consumed 
+            FROM daily_calorie_balance 
+            WHERE user_id = %s 
+            ORDER BY date
+        """, (user_id,))
+        
+        balances = cur.fetchall()
+        
+        weekly_summary_calories = defaultdict(float)
+        monthly_summary_calories = defaultdict(float)
+        weekly_summary_consumed = defaultdict(float)
+        monthly_summary_consumed = defaultdict(float)
+        
+        for date, calories_exercise, calories_consumed in balances:
+            # Convertir a Quito para agrupaciones
+            fecha_quito = date
+            
+            # Resumen semanal (considerando Lunes como inicio)
+            week_start_date = fecha_quito - timedelta(days=fecha_quito.weekday())
+            week_key = week_start_date.strftime('%Y-%m-%d')
+            weekly_summary_calories[week_key] += float(calories_exercise)
+            weekly_summary_consumed[week_key] += calories_consumed
+
+            # Resumen mensual
+            month_key = fecha_quito.strftime('%Y-%m')
+            monthly_summary_calories[month_key] += float(calories_exercise)
+            monthly_summary_consumed[month_key] += calories_consumed
+
+        # Redondear y ordenar
+        weekly_summary_calories = {k: round(v, 2) for k, v in sorted(weekly_summary_calories.items(), reverse=True)}
+        monthly_summary_calories = {k: round(v, 2) for k, v in sorted(monthly_summary_calories.items(), reverse=True)}
+        weekly_summary_consumed = {k: v for k, v in sorted(weekly_summary_consumed.items(), reverse=True)}
+        monthly_summary_consumed = {k: v for k, v in sorted(monthly_summary_consumed.items(), reverse=True)}
+        
+        return weekly_summary_calories, monthly_summary_calories, weekly_summary_consumed, monthly_summary_consumed
+        
+    except Exception as e:
+        print(f"Error getting calories summary from balances: {e}")
+        return defaultdict(float), defaultdict(float), defaultdict(float), defaultdict(float)
+    finally:
+        if conn:
+            conn.close()
+
 @stats_bp.route('/')
 @login_required
 def progress():
@@ -428,8 +502,12 @@ def progress():
         print("🔄 Actualizando balances faltantes...")
         update_missing_balances(user_id, conn, cur)
 
+        # --- OBTENER RESUMENES SEMANALES Y MENSUALES DESDE BALANCES ---
+        print("📊 Obteniendo resúmenes semanales y mensuales...")
+        weekly_summary_calories, monthly_summary_calories, weekly_summary_consumed, monthly_summary_consumed = get_calories_summary_from_balances(user_id)
+
         # --- OBTENER DATOS PARA GRÁFICO DE ÚLTIMOS 30 DÍAS ---
-        print("📊 Obteniendo datos para gráficos...")
+        print("📈 Obteniendo datos para gráficos...")
         daily_balances = get_daily_balance_history(user_id, 30)
 
         # Limpiar arrays antes de llenar
@@ -453,30 +531,19 @@ def progress():
         print(f"✅ Datos de gráfico preparados: {len(chart_labels)} días")
 
         # --- Obtener totales de por vida ---
-        print("📈 Calculando totales de por vida...")
-        # Ejercicios originales
-        cur.execute("SELECT COALESCE(SUM(calories_burned), 0.0) FROM squat_entries WHERE user_id = %s", (user_id,))
-        lifetime_totals['total_calories'] += float(cur.fetchone()[0])
-        cur.execute("SELECT COALESCE(SUM(calories_burned), 0.0) FROM lunge_entries WHERE user_id = %s", (user_id,))
-        lifetime_totals['total_calories'] += float(cur.fetchone()[0])
-        cur.execute("SELECT COALESCE(SUM(calories_burned), 0.0) FROM pushup_entries WHERE user_id = %s", (user_id,))
-        lifetime_totals['total_calories'] += float(cur.fetchone()[0])
-        cur.execute("SELECT COALESCE(SUM(calories_burned), 0.0) FROM calf_raise_entries WHERE user_id = %s", (user_id,))
-        lifetime_totals['total_calories'] += float(cur.fetchone()[0])
-        cur.execute("SELECT COALESCE(SUM(calories_burned), 0.0) FROM plank_entries WHERE user_id = %s", (user_id,))
-        lifetime_totals['total_calories'] += float(cur.fetchone()[0])
-        cur.execute("SELECT COALESCE(SUM(calories_burned), 0.0) FROM bicep_curl_entries WHERE user_id = %s", (user_id,))
-        lifetime_totals['total_calories'] += float(cur.fetchone()[0])
-        cur.execute("SELECT COALESCE(SUM(calories_burned), 0.0) FROM bent_over_row_entries WHERE user_id = %s", (user_id,))
-        lifetime_totals['total_calories'] += float(cur.fetchone()[0])
-        cur.execute("SELECT COALESCE(SUM(calories_burned), 0.0) FROM military_press_entries WHERE user_id = %s", (user_id,))
-        lifetime_totals['total_calories'] += float(cur.fetchone()[0])
-        cur.execute("SELECT COALESCE(SUM(calories_burned), 0.0) FROM tricep_extension_entries WHERE user_id = %s", (user_id,))
-        lifetime_totals['total_calories'] += float(cur.fetchone()[0])
-        cur.execute("SELECT COALESCE(SUM(calories_burned), 0.0) FROM sit_up_entries WHERE user_id = %s", (user_id,))
-        lifetime_totals['total_calories'] += float(cur.fetchone()[0])
-        cur.execute("SELECT COALESCE(SUM(calories_burned), 0.0) FROM reverse_crunch_entries WHERE user_id = %s", (user_id,))
-        lifetime_totals['total_calories'] += float(cur.fetchone()[0])
+        print("🏆 Calculando totales de por vida...")
+        # Lista de todas las tablas de ejercicios
+        exercise_tables = [
+            'squat_entries', 'lunge_entries', 'pushup_entries', 'calf_raise_entries',
+            'plank_entries', 'bicep_curl_entries', 'bent_over_row_entries', 
+            'military_press_entries', 'tricep_extension_entries', 'sit_up_entries',
+            'reverse_crunch_entries', 'dumbbell_deadlift_entries', 'walking_entries', 
+            'cycling_entries'
+        ]
+        
+        for table in exercise_tables:
+            cur.execute(f"SELECT COALESCE(SUM(calories_burned), 0.0) FROM {table} WHERE user_id = %s", (user_id,))
+            lifetime_totals['total_calories'] += float(cur.fetchone()[0])
         
         # Calorías consumidas de por vida
         cur.execute("SELECT COALESCE(SUM(calories), 0) FROM calorie_entries WHERE user_id = %s", (user_id,))
@@ -484,8 +551,7 @@ def progress():
         
         lifetime_totals['total_calories'] = round(lifetime_totals['total_calories'], 2)
 
-        # Sumar repeticiones/duraciones de por vida
-        # Ejercicios originales
+        # Sumar repeticiones/duraciones de por vida para ejercicios específicos
         cur.execute("SELECT COALESCE(SUM(squats_count), 0) FROM squat_entries WHERE user_id = %s", (user_id,))
         lifetime_totals['total_squats'] = cur.fetchone()[0]
         cur.execute("SELECT COALESCE(SUM(lunges_count), 0) FROM lunge_entries WHERE user_id = %s", (user_id,))
@@ -496,8 +562,6 @@ def progress():
         lifetime_totals['total_calf_raises'] = cur.fetchone()[0]
         cur.execute("SELECT COALESCE(SUM(duration_seconds), 0) FROM plank_entries WHERE user_id = %s", (user_id,))
         lifetime_totals['total_plank_duration'] = cur.fetchone()[0]
-        
-        # Nuevos ejercicios
         cur.execute("SELECT COALESCE(SUM(repetitions), 0) FROM bicep_curl_entries WHERE user_id = %s", (user_id,))
         lifetime_totals['total_bicep_curls'] = cur.fetchone()[0]
         cur.execute("SELECT COALESCE(SUM(repetitions), 0) FROM bent_over_row_entries WHERE user_id = %s", (user_id,))
