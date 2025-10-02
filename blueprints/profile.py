@@ -16,7 +16,15 @@ DEFAULT_DAILY_GOALS = {
     'goal_total_lunges': 40,
     'goal_total_pushups': 30,
     'goal_total_calf_raises': 60,
-    'goal_total_plank_duration': 120 # segundos (2 minutos)
+    'goal_total_plank_duration': 120, # segundos (2 minutos)
+    'goal_total_bicep_curls': 40,
+    'goal_total_bent_over_rows': 35,
+    'goal_total_military_press': 30,
+    'goal_total_tricep_extensions': 40,
+    'goal_total_sit_ups': 50,
+    'goal_total_reverse_crunches': 45,
+    'goal_total_dumbbell_deadlifts': 40,
+    'goal_calories_consumed': 2000
 }
 
 @profile_bp.route('/settings', methods=('GET', 'POST'))
@@ -30,12 +38,19 @@ def settings():
     
     total_potential_calories_from_exercises = 0.0
     
-    # Nuevas variables para calorías individuales por meta de ejercicio
+    # Variables para calorías individuales por meta de ejercicio
     calories_squats_goal = 0.0
     calories_lunges_goal = 0.0
     calories_pushups_goal = 0.0
     calories_calf_raises_goal = 0.0
     calories_plank_goal = 0.0
+    calories_bicep_curls_goal = 0.0
+    calories_bent_over_rows_goal = 0.0
+    calories_military_press_goal = 0.0
+    calories_tricep_extensions_goal = 0.0
+    calories_sit_ups_goal = 0.0
+    calories_reverse_crunches_goal = 0.0
+    calories_dumbbell_deadlifts_goal = 0.0
 
     met_values = {}
     user_weight_kg = float(g.user.get('weight_kg', 70)) if g.user and g.user.get('weight_kg') else 70.0
@@ -62,28 +77,53 @@ def settings():
             # Actualizar user_weight_kg si se carga del perfil
             if user_data['weight_kg'] is not None:
                 user_weight_kg = float(user_data['weight_kg'])
+
+            # Calcular edad si hay fecha de nacimiento
+            if user_data and user_data['birth_date']:
+                user_data['age'] = calculate_age(user_data['birth_date'])
         
         # --- Cargar metas diarias del usuario ---
-        cur.execute(
-            "SELECT goal_calories_burned, goal_total_squats, goal_total_lunges, goal_total_pushups, goal_total_calf_raises, goal_total_plank_duration FROM user_goals WHERE user_id = %s",
-            (user_id,)
-        )
-        user_goals_data = cur.fetchone()
+        # Verificar qué columnas existen en user_goals
+        cur.execute("""
+            SELECT column_name 
+            FROM information_schema.columns 
+            WHERE table_name='user_goals' AND table_schema='public'
+            ORDER BY column_name
+        """)
+        existing_columns = [row[0] for row in cur.fetchall()]
+        
+        # Construir la consulta dinámicamente
+        select_columns = []
+        expected_columns = [
+            'goal_calories_burned', 'goal_total_squats', 'goal_total_lunges', 
+            'goal_total_pushups', 'goal_total_calf_raises', 'goal_total_plank_duration',
+            'goal_total_bicep_curls', 'goal_total_bent_over_rows', 'goal_total_military_press',
+            'goal_total_tricep_extensions', 'goal_total_sit_ups', 'goal_total_reverse_crunches',
+            'goal_total_dumbbell_deadlifts', 'goal_calories_consumed'
+        ]
+        
+        for col in expected_columns:
+            if col in existing_columns:
+                select_columns.append(col)
 
-        if user_goals_data:
-            daily_goals = {
-                'goal_calories_burned': user_goals_data[0],
-                'goal_total_squats': user_goals_data[1],
-                'goal_total_lunges': user_goals_data[2],
-                'goal_total_pushups': user_goals_data[3],
-                'goal_total_calf_raises': user_goals_data[4],
-                'goal_total_plank_duration': user_goals_data[5]
-            }
+        if select_columns:
+            query = f"SELECT {', '.join(select_columns)} FROM user_goals WHERE user_id = %s"
+            cur.execute(query, (user_id,))
+            user_goals_data = cur.fetchone()
+            
+            if user_goals_data:
+                # Mapear los datos a las claves correspondientes
+                for i, col in enumerate(select_columns):
+                    daily_goals[col] = user_goals_data[i]
         else:
             # Si el usuario no tiene metas, insertarlas con los valores por defecto
+            insert_columns = ['user_id'] + [col for col in expected_columns if col in existing_columns]
+            insert_placeholders = ['%s'] * len(insert_columns)
+            insert_values = [user_id] + [daily_goals[col] for col in insert_columns if col != 'user_id']
+            
             cur.execute(
-                "INSERT INTO user_goals (user_id, goal_calories_burned, goal_total_squats, goal_total_lunges, goal_total_pushups, goal_total_calf_raises, goal_total_plank_duration) VALUES (%s, %s, %s, %s, %s, %s, %s)",
-                (user_id, daily_goals['goal_calories_burned'], daily_goals['goal_total_squats'], daily_goals['goal_total_lunges'], daily_goals['goal_total_pushups'], daily_goals['goal_total_calf_raises'], daily_goals['goal_total_plank_duration'])
+                f"INSERT INTO user_goals ({', '.join(insert_columns)}) VALUES ({', '.join(insert_placeholders)})",
+                tuple(insert_values)
             )
             conn.commit()
         
@@ -93,20 +133,34 @@ def settings():
         met_values = {name: float(value) for name, value in met_values_raw}
 
         # --- Calcular calorías totales y individuales potenciales de las metas de EJERCICIOS ---
+        # Solo calcular para ejercicios que usan MET (excluyendo walking y cycling)
         calories_squats_goal = calculate_calories('Sentadillas', daily_goals['goal_total_squats'], user_weight_kg, met_values)
         calories_lunges_goal = calculate_calories('Zancadas', daily_goals['goal_total_lunges'], user_weight_kg, met_values)
         calories_pushups_goal = calculate_calories('Flexiones de brazos', daily_goals['goal_total_pushups'], user_weight_kg, met_values)
         calories_calf_raises_goal = calculate_calories('Elevación de talones', daily_goals['goal_total_calf_raises'], user_weight_kg, met_values)
         calories_plank_goal = calculate_calories('Plancha', daily_goals['goal_total_plank_duration'], user_weight_kg, met_values)
+        calories_bicep_curls_goal = calculate_calories('Curl de bíceps', daily_goals['goal_total_bicep_curls'], user_weight_kg, met_values)
+        calories_bent_over_rows_goal = calculate_calories('Remo inclinado', daily_goals['goal_total_bent_over_rows'], user_weight_kg, met_values)
+        calories_military_press_goal = calculate_calories('Press militar', daily_goals['goal_total_military_press'], user_weight_kg, met_values)
+        calories_tricep_extensions_goal = calculate_calories('Extensión de codo', daily_goals['goal_total_tricep_extensions'], user_weight_kg, met_values)
+        calories_sit_ups_goal = calculate_calories('Elevación de tronco', daily_goals['goal_total_sit_ups'], user_weight_kg, met_values)
+        calories_reverse_crunches_goal = calculate_calories('Crunch invertido', daily_goals['goal_total_reverse_crunches'], user_weight_kg, met_values)
+        calories_dumbbell_deadlifts_goal = calculate_calories('Peso muerto con mancuernas', daily_goals['goal_total_dumbbell_deadlifts'], user_weight_kg, met_values)
         
         total_potential_calories_from_exercises = round(
             calories_squats_goal + 
             calories_lunges_goal + 
             calories_pushups_goal + 
             calories_calf_raises_goal + 
-            calories_plank_goal, 2
+            calories_plank_goal +
+            calories_bicep_curls_goal +
+            calories_bent_over_rows_goal +
+            calories_military_press_goal +
+            calories_tricep_extensions_goal +
+            calories_sit_ups_goal +
+            calories_reverse_crunches_goal +
+            calories_dumbbell_deadlifts_goal, 2
         )
-
 
         if request.method == 'POST':
             username = request.form['username']
@@ -156,17 +210,27 @@ def settings():
                     cur.execute(update_query, tuple(update_values))
 
                     # --- Actualizar metas diarias ---
-                    daily_goals['goal_calories_burned'] = int(request.form.get('goal_calories_burned', DEFAULT_DAILY_GOALS['goal_calories_burned']))
-                    daily_goals['goal_total_squats'] = int(request.form.get('goal_total_squats', DEFAULT_DAILY_GOALS['goal_total_squats']))
-                    daily_goals['goal_total_lunges'] = int(request.form.get('goal_total_lunges', DEFAULT_DAILY_GOALS['goal_total_lunges']))
-                    daily_goals['goal_total_pushups'] = int(request.form.get('goal_total_pushups', DEFAULT_DAILY_GOALS['goal_total_pushups']))
-                    daily_goals['goal_total_calf_raises'] = int(request.form.get('goal_total_calf_raises', DEFAULT_DAILY_GOALS['goal_total_calf_raises']))
-                    daily_goals['goal_total_plank_duration'] = int(request.form.get('goal_total_plank_duration', DEFAULT_DAILY_GOALS['goal_total_plank_duration']))
+                    for goal_key in daily_goals.keys():
+                        if goal_key in request.form:
+                            try:
+                                daily_goals[goal_key] = int(request.form[goal_key])
+                            except (ValueError, TypeError):
+                                # Si falla la conversión, mantener el valor actual
+                                pass
 
-                    cur.execute(
-                        "UPDATE user_goals SET goal_calories_burned = %s, goal_total_squats = %s, goal_total_lunges = %s, goal_total_pushups = %s, goal_total_calf_raises = %s, goal_total_plank_duration = %s WHERE user_id = %s",
-                        (daily_goals['goal_calories_burned'], daily_goals['goal_total_squats'], daily_goals['goal_total_lunges'], daily_goals['goal_total_pushups'], daily_goals['goal_total_calf_raises'], daily_goals['goal_total_plank_duration'], user_id)
-                    )
+                    # Actualizar user_goals con todas las columnas disponibles
+                    update_goal_columns = []
+                    update_goal_values = []
+                    
+                    for col in expected_columns:
+                        if col in existing_columns and col in daily_goals:
+                            update_goal_columns.append(f"{col} = %s")
+                            update_goal_values.append(daily_goals[col])
+                    
+                    if update_goal_columns:
+                        update_goal_query = f"UPDATE user_goals SET {', '.join(update_goal_columns)} WHERE user_id = %s"
+                        update_goal_values.append(user_id)
+                        cur.execute(update_goal_query, tuple(update_goal_values))
 
                     conn.commit()
                     flash('Perfil y metas actualizados con éxito.', 'success')
@@ -192,7 +256,6 @@ def settings():
         if cur: cur.close()
         if conn: conn.close()
     
-    # Asegurarse de que todas las variables se pasen a la plantilla
     return render_template('settings.html', 
                            user=user_data, 
                            daily_goals=daily_goals, 
@@ -201,4 +264,11 @@ def settings():
                            calories_lunges_goal=calories_lunges_goal,
                            calories_pushups_goal=calories_pushups_goal,
                            calories_calf_raises_goal=calories_calf_raises_goal,
-                           calories_plank_goal=calories_plank_goal)
+                           calories_plank_goal=calories_plank_goal,
+                           calories_bicep_curls_goal=calories_bicep_curls_goal,
+                           calories_bent_over_rows_goal=calories_bent_over_rows_goal,
+                           calories_military_press_goal=calories_military_press_goal,
+                           calories_tricep_extensions_goal=calories_tricep_extensions_goal,
+                           calories_sit_ups_goal=calories_sit_ups_goal,
+                           calories_reverse_crunches_goal=calories_reverse_crunches_goal,
+                           calories_dumbbell_deadlifts_goal=calories_dumbbell_deadlifts_goal)
