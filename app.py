@@ -10,6 +10,7 @@ from blueprints.dashboard import dashboard_bp
 from blueprints.exercises import exercises_bp
 from blueprints.stats import stats_bp
 from blueprints.profile import profile_bp
+from blueprints.nutrition import nutrition_bp
 
 app = Flask(__name__)
 app.config.from_object(Config)
@@ -20,6 +21,7 @@ app.register_blueprint(dashboard_bp, url_prefix='/dashboard')
 app.register_blueprint(exercises_bp, url_prefix='/exercises')
 app.register_blueprint(stats_bp, url_prefix='/stats')
 app.register_blueprint(profile_bp, url_prefix='/profile')
+app.register_blueprint(nutrition_bp, url_prefix='/nutrition')
 
 # Context processor para hacer que el usuario actual esté disponible en todas las plantillas
 @app.before_request
