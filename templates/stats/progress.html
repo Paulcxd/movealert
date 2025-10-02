@@ -28,6 +28,28 @@
         </div>
     </div>
 
+    <!-- Balance de Calorías del Día -->
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
+        {% macro calorie_card(title, value, color, icon) %}
+        <div class="bg-{{ color }}-50 p-4 rounded-xl shadow-md border-l-4 border-{{ color }}-500">
+            <div class="flex justify-between items-center mb-2">
+                <h3 class="font-semibold text-{{ color }}-700 text-sm">{{ title }}</h3>
+                <span class="text-xl">{{ icon }}</span>
+            </div>
+            <p class="text-2xl font-bold text-{{ color }}-800">
+                {{ value }} <span class="text-sm font-normal">Kcal</span>
+            </p>
+        </div>
+        {% endmacro %}
+
+        {{ calorie_card('Calorías Consumidas', daily_stats_today.calories_consumed, 'blue', '🍽️') }}
+        {{ calorie_card('Calorías Ejercicio', daily_stats_today.total_calories, 'green', '🔥') }}
+        {{ calorie_card('BMR Diario', daily_stats_today.bmr, 'purple', '💓') }}
+        {{ calorie_card('Calorías Netas', daily_stats_today.net_calories, 
+            'red' if daily_stats_today.net_calories > 0 else 'green', 
+            '⚖️') }}
+    </div>
+
     <!-- Tarjetas de estadísticas principales -->
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
         {% macro stat_card(title, value, unit, icon, color) %}
@@ -122,6 +144,10 @@
                         {{ metric_row('Elev. Talones', daily_stats_today.total_calf_raises, daily_stats_yesterday.total_calf_raises) }}
                         {{ metric_row('Curl Bíceps', daily_stats_today.total_bicep_curls, daily_stats_yesterday.total_bicep_curls) }}
                         {{ metric_row('Remo Inclinado', daily_stats_today.total_bent_over_rows, daily_stats_yesterday.total_bent_over_rows) }}
+                        {{ metric_row('Press Militar', daily_stats_today.total_military_press, daily_stats_yesterday.total_military_press) }}
+                        {{ metric_row('Ext. Codo', daily_stats_today.total_tricep_extensions, daily_stats_yesterday.total_tricep_extensions) }}
+                        {{ metric_row('Elev. Tronco', daily_stats_today.total_sit_ups, daily_stats_yesterday.total_sit_ups) }}
+                        {{ metric_row('Crunch Inv.', daily_stats_today.total_reverse_crunches, daily_stats_yesterday.total_reverse_crunches) }}
                     </div>
                 </div>
 
@@ -139,6 +165,10 @@
                         <div class="flex justify-between"><span>Elev. Talones</span><span class="font-semibold">{{ daily_stats_yesterday.total_calf_raises }}</span></div>
                         <div class="flex justify-between"><span>Curl Bíceps</span><span class="font-semibold">{{ daily_stats_yesterday.total_bicep_curls }}</span></div>
                         <div class="flex justify-between"><span>Remo Inclinado</span><span class="font-semibold">{{ daily_stats_yesterday.total_bent_over_rows }}</span></div>
+                        <div class="flex justify-between"><span>Press Militar</span><span class="font-semibold">{{ daily_stats_yesterday.total_military_press }}</span></div>
+                        <div class="flex justify-between"><span>Ext. Codo</span><span class="font-semibold">{{ daily_stats_yesterday.total_tricep_extensions }}</span></div>
+                        <div class="flex justify-between"><span>Elev. Tronco</span><span class="font-semibold">{{ daily_stats_yesterday.total_sit_ups }}</span></div>
+                        <div class="flex justify-between"><span>Crunch Inv.</span><span class="font-semibold">{{ daily_stats_yesterday.total_reverse_crunches }}</span></div>
                     </div>
                 </div>
             </div>
@@ -172,7 +202,12 @@
                         {'name': 'Flexiones', 'current_key': 'total_pushups', 'last_key': 'total_pushups'},
                         {'name': 'Plancha', 'current_key': 'total_plank_duration', 'last_key': 'total_plank_duration'},
                         {'name': 'Elev. Talones', 'current_key': 'total_calf_raises', 'last_key': 'total_calf_raises'},
-                        {'name': 'Curl Bíceps', 'current_key': 'total_bicep_curls', 'last_key': 'total_bicep_curls'}
+                        {'name': 'Curl Bíceps', 'current_key': 'total_bicep_curls', 'last_key': 'total_bicep_curls'},
+                        {'name': 'Remo Inclinado', 'current_key': 'total_bent_over_rows', 'last_key': 'total_bent_over_rows'},
+                        {'name': 'Press Militar', 'current_key': 'total_military_press', 'last_key': 'total_military_press'},
+                        {'name': 'Ext. Codo', 'current_key': 'total_tricep_extensions', 'last_key': 'total_tricep_extensions'},
+                        {'name': 'Elev. Tronco', 'current_key': 'total_sit_ups', 'last_key': 'total_sit_ups'},
+                        {'name': 'Crunch Inv.', 'current_key': 'total_reverse_crunches', 'last_key': 'total_reverse_crunches'}
                         ] %}
 
                         {% for exercise in exercises_data %}
@@ -206,7 +241,7 @@
         <!-- Gráfico de calorías -->
         <div class="card">
             <div class="card-header flex justify-between items-center">
-                <h3 class="card-title">🔥 Calorías Diarias (Últimos 30 días)</h3>
+                <h3 class="card-title">🔥 Balance de Calorías (Últimos 30 días)</h3>
             </div>
             <div class="p-4">
                 <canvas id="dailyChart" height="250"></canvas>
@@ -317,7 +352,9 @@
     // Pasar datos desde Flask a JavaScript
     const chartData = {
         labels: {{ chart_labels | tojson }},
-        calories: {{ chart_data | tojson }}
+        caloriesBurned: {{ chart_data_calories_burned | tojson }},
+        caloriesConsumed: {{ chart_data_calories_consumed | tojson }},
+        netCalories: {{ chart_data_net_calories | tojson }}
     };
 
     const exerciseDistribution = {
