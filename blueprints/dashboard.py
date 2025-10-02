@@ -167,7 +167,7 @@ def index():
             """, (user_id, start_of_day_utc, end_of_day_utc))
             data = cur.fetchone()
             daily_stats[stats_key] = data[0]
-            daily_stats['calories_burned_today'] += float(data[1])
+            daily_stats['calories_burned_today'] = round(daily_stats['calories_burned_today'] + float(data[1]), 1)
 
         # Ejercicios con repeticiones
         get_daily_stats('squat_entries', 'squats_count', 'total_squats')
