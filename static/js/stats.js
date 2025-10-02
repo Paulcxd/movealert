@@ -15,49 +15,41 @@ function initializeDailyChart(chartData) {
 
     try {
         window.dailyChart = new Chart(dailyChartCtx, {
-            type: 'line',
+            type: 'bar',
             data: {
                 labels: chartData.labels,
                 datasets: [
                     {
-                        label: 'Calorías Quemadas',
-                        data: chartData.caloriesBurned,
-                        borderColor: '#10b981',
-                        backgroundColor: 'rgba(16, 185, 129, 0.1)',
-                        tension: 0.4,
-                        fill: false,
-                        pointBackgroundColor: '#10b981',
-                        pointBorderColor: '#ffffff',
-                        pointBorderWidth: 2,
-                        pointRadius: 3,
-                        pointHoverRadius: 5
-                    },
-                    {
                         label: 'Calorías Consumidas',
                         data: chartData.caloriesConsumed,
+                        backgroundColor: 'rgba(59, 130, 246, 0.7)',
                         borderColor: '#3b82f6',
-                        backgroundColor: 'rgba(59, 130, 246, 0.1)',
-                        tension: 0.4,
-                        fill: false,
-                        pointBackgroundColor: '#3b82f6',
-                        pointBorderColor: '#ffffff',
-                        pointBorderWidth: 2,
-                        pointRadius: 3,
-                        pointHoverRadius: 5
+                        borderWidth: 1
+                    },
+                    {
+                        label: 'BMR Diario',
+                        data: chartData.bmr,
+                        backgroundColor: 'rgba(139, 92, 246, 0.7)',
+                        borderColor: '#8b5cf6',
+                        borderWidth: 1
+                    },
+                    {
+                        label: 'Calorías Ejercicio',
+                        data: chartData.exercise,
+                        backgroundColor: 'rgba(16, 185, 129, 0.7)',
+                        borderColor: '#10b981',
+                        borderWidth: 1
                     },
                     {
                         label: 'Calorías Netas',
                         data: chartData.netCalories,
+                        type: 'line',
                         borderColor: '#ef4444',
                         backgroundColor: 'rgba(239, 68, 68, 0.1)',
-                        tension: 0.4,
-                        fill: false,
-                        pointBackgroundColor: '#ef4444',
-                        pointBorderColor: '#ffffff',
-                        pointBorderWidth: 2,
+                        borderWidth: 2,
                         pointRadius: 3,
-                        pointHoverRadius: 5,
-                        borderDash: [5, 5]
+                        fill: false,
+                        tension: 0.4
                     }
                 ]
             },
@@ -82,27 +74,15 @@ function initializeDailyChart(chartData) {
                 scales: {
                     y: {
                         beginAtZero: true,
-                        grid: {
-                            color: 'rgba(0, 0, 0, 0.1)'
-                        },
                         title: {
                             display: true,
                             text: 'Calorías (Kcal)'
-                        }
+                        },
+                        stacked: false
                     },
                     x: {
-                        grid: {
-                            display: false
-                        },
-                        ticks: {
-                            maxRotation: 45
-                        }
+                        stacked: true
                     }
-                },
-                interaction: {
-                    mode: 'nearest',
-                    axis: 'x',
-                    intersect: false
                 }
             }
         });

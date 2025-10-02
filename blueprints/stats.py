@@ -118,8 +118,8 @@ def get_daily_exercise_summary(user_id, target_date_quito, conn, cur):
     bmr_result = cur.fetchone()
     user_bmr = float(bmr_result[0]) if bmr_result and bmr_result[0] else 0.0
     
-    # Calcular BMR proporcional para el día
-    daily_summary['bmr'] = round(user_bmr / 24, 2) if user_bmr > 0 else 0.0
+    # Calcular BMR DIARIO completo (no dividir entre 24)
+    daily_summary['bmr'] = round(user_bmr, 2) if user_bmr > 0 else 0.0
     
     # Calcular totales finales
     daily_summary['total_calories_out'] = round(daily_summary['total_calories'] + daily_summary['bmr'], 2)
@@ -210,6 +210,85 @@ def get_weekly_stats(user_id, inicio_semana_utc, fin_semana_utc):
         if conn:
             conn.close()
 
+def update_daily_calorie_balance(user_id, target_date_quito, conn, cur):
+    """Actualiza o crea el balance calórico diario"""
+    daily_summary = get_daily_exercise_summary(user_id, target_date_quito, conn, cur)
+    
+    # Usar BMR DIARIO completo, no dividido
+    cur.execute("SELECT bmr FROM user_profiles WHERE id = %s", (user_id,))
+    bmr_result = cur.fetchone()
+    user_bmr_daily = float(bmr_result[0]) if bmr_result and bmr_result[0] else 0.0
+    
+    total_calories_out = round(daily_summary['total_calories'] + user_bmr_daily, 2)
+    net_calories = round(daily_summary['calories_consumed'] - total_calories_out, 2)
+    
+    # Insertar o actualizar el balance diario
+    cur.execute("""
+        INSERT INTO daily_calorie_balance 
+        (user_id, date, calories_consumed, calories_exercise, bmr_daily, total_calories_out, net_calories)
+        VALUES (%s, %s, %s, %s, %s, %s, %s)
+        ON CONFLICT (user_id, date) 
+        DO UPDATE SET
+            calories_consumed = EXCLUDED.calories_consumed,
+            calories_exercise = EXCLUDED.calories_exercise,
+            bmr_daily = EXCLUDED.bmr_daily,
+            total_calories_out = EXCLUDED.total_calories_out,
+            net_calories = EXCLUDED.net_calories,
+            updated_at = CURRENT_TIMESTAMP
+    """, (user_id, target_date_quito, daily_summary['calories_consumed'], 
+          daily_summary['total_calories'], user_bmr_daily, total_calories_out, net_calories))
+
+def get_daily_balance_history(user_id, days=30):
+    """Obtiene el historial de balance calórico"""
+    conn = get_db_connection()
+    try:
+        cur = conn.cursor()
+        
+        hoy_quito = get_quito_time().date()
+        fecha_inicio = hoy_quito - timedelta(days=days-1)
+        
+        cur.execute("""
+            SELECT date, calories_consumed, calories_exercise, bmr_daily, 
+                   total_calories_out, net_calories
+            FROM daily_calorie_balance 
+            WHERE user_id = %s AND date BETWEEN %s AND %s
+            ORDER BY date
+        """, (user_id, fecha_inicio, hoy_quito))
+        
+        balances = cur.fetchall()
+        
+        # Llenar días faltantes con ceros
+        balance_dict = {row[0]: {
+            'calories_consumed': row[1],
+            'calories_exercise': float(row[2]),
+            'bmr_daily': float(row[3]),
+            'total_calories_out': float(row[4]),
+            'net_calories': float(row[5])
+        } for row in balances}
+        
+        history = []
+        for i in range(days):
+            fecha = fecha_inicio + timedelta(days=i)
+            if fecha in balance_dict:
+                history.append(balance_dict[fecha])
+            else:
+                history.append({
+                    'calories_consumed': 0,
+                    'calories_exercise': 0.0,
+                    'bmr_daily': 0.0,
+                    'total_calories_out': 0.0,
+                    'net_calories': 0.0
+                })
+        
+        return history
+        
+    except Exception as e:
+        print(f"Error getting daily balance history: {e}")
+        return []
+    finally:
+        if conn:
+            conn.close()
+
 @stats_bp.route('/')
 @login_required
 def progress():
@@ -228,7 +307,7 @@ def progress():
     
     # Calcular semana actual (Lunes a Domingo)
     inicio_semana_actual_quito = hoy_quito - timedelta(days=hoy_quito.weekday())
-    fin_semana_actual_quito = hoy_quito
+    fin_semana_actual_quito = inicio_semana_actual_quito + timedelta(days=6)
     semana_actual_inicio_utc, _ = get_date_range_utc(inicio_semana_actual_quito)
     _, semana_actual_fin_utc = get_date_range_utc(fin_semana_actual_quito)
     
@@ -254,6 +333,8 @@ def progress():
     chart_data_calories_burned = []
     chart_data_calories_consumed = []
     chart_data_net_calories = []
+    chart_data_bmr = []
+    chart_data_exercise = []
 
     try:
         conn = get_db_connection()
@@ -263,6 +344,24 @@ def progress():
         cur.execute("SELECT bmr FROM user_profiles WHERE id = %s", (user_id,))
         bmr_result = cur.fetchone()
         user_bmr = float(bmr_result[0]) if bmr_result and bmr_result[0] else 0.0
+
+        # --- ACTUALIZAR BALANCES DIARIOS PARA LOS ÚLTIMOS 30 DÍAS ---
+        for i in range(30):
+            fecha_quito = hoy_quito - timedelta(days=i)
+            update_daily_calorie_balance(user_id, fecha_quito, conn, cur)
+
+        # --- OBTENER DATOS PARA GRÁFICO DE ÚLTIMOS 30 DÍAS ---
+        daily_balances = get_daily_balance_history(user_id, 30)
+
+        for i, balance in enumerate(daily_balances):
+            fecha_quito = hoy_quito - timedelta(days=29-i)  # Orden correcto (más antiguo primero)
+            chart_labels.append(fecha_quito.strftime('%d/%m'))
+            
+            chart_data_calories_consumed.append(balance['calories_consumed'])
+            chart_data_exercise.append(balance['calories_exercise'])
+            chart_data_bmr.append(balance['bmr_daily'])
+            chart_data_calories_burned.append(balance['total_calories_out'])
+            chart_data_net_calories.append(balance['net_calories'])
 
         # --- Obtener totales de por vida ---
         # Ejercicios originales
@@ -395,49 +494,6 @@ def progress():
         weekly_summary_consumed = {k: v for k, v in sorted(weekly_summary_consumed.items(), reverse=True)}
         monthly_summary_consumed = {k: v for k, v in sorted(monthly_summary_consumed.items(), reverse=True)}
 
-        # --- Datos para gráfico de últimos 30 días ---
-        for i in range(29, -1, -1):
-            fecha_quito = hoy_quito - timedelta(days=i)
-            chart_labels.append(fecha_quito.strftime('%d/%m'))
-            
-            # Obtener calorías quemadas para este día
-            dia_inicio_utc, dia_fin_utc = get_date_range_utc(fecha_quito)
-            cur.execute("""
-                SELECT COALESCE(SUM(calories_burned), 0.0)
-                FROM (
-                    SELECT calories_burned FROM squat_entries WHERE user_id = %s AND timestamp BETWEEN %s AND %s
-                    UNION ALL SELECT calories_burned FROM lunge_entries WHERE user_id = %s AND timestamp BETWEEN %s AND %s
-                    UNION ALL SELECT calories_burned FROM pushup_entries WHERE user_id = %s AND timestamp BETWEEN %s AND %s
-                    UNION ALL SELECT calories_burned FROM calf_raise_entries WHERE user_id = %s AND timestamp BETWEEN %s AND %s
-                    UNION ALL SELECT calories_burned FROM plank_entries WHERE user_id = %s AND timestamp BETWEEN %s AND %s
-                    UNION ALL SELECT calories_burned FROM bicep_curl_entries WHERE user_id = %s AND timestamp BETWEEN %s AND %s
-                    UNION ALL SELECT calories_burned FROM bent_over_row_entries WHERE user_id = %s AND timestamp BETWEEN %s AND %s
-                    UNION ALL SELECT calories_burned FROM military_press_entries WHERE user_id = %s AND timestamp BETWEEN %s AND %s
-                    UNION ALL SELECT calories_burned FROM tricep_extension_entries WHERE user_id = %s AND timestamp BETWEEN %s AND %s
-                    UNION ALL SELECT calories_burned FROM sit_up_entries WHERE user_id = %s AND timestamp BETWEEN %s AND %s
-                    UNION ALL SELECT calories_burned FROM reverse_crunch_entries WHERE user_id = %s AND timestamp BETWEEN %s AND %s
-                ) AS all_calories
-            """, (user_id, dia_inicio_utc, dia_fin_utc) * 11)
-            
-            calorias_quemadas_dia = round(float(cur.fetchone()[0]), 2)
-            
-            # Obtener calorías consumidas para este día
-            cur.execute("""
-                SELECT COALESCE(SUM(calories), 0)
-                FROM calorie_entries 
-                WHERE user_id = %s AND DATE(created_at) = %s
-            """, (user_id, fecha_quito))
-            calorias_consumidas_dia = cur.fetchone()[0]
-            
-            # Calcular BMR del día y neto
-            bmr_dia = round(user_bmr / 24, 2) if user_bmr > 0 else 0.0
-            total_quemadas_dia = round(calorias_quemadas_dia + bmr_dia, 2)
-            neto_dia = round(calorias_consumidas_dia - total_quemadas_dia, 2)
-            
-            chart_data_calories_burned.append(total_quemadas_dia)
-            chart_data_calories_consumed.append(calorias_consumidas_dia)
-            chart_data_net_calories.append(neto_dia)
-
         # --- Obtener estadísticas actuales ---
         daily_stats_today = get_daily_exercise_summary(user_id, hoy_quito, conn, cur)
         daily_stats_yesterday = get_daily_exercise_summary(user_id, ayer_quito, conn, cur)
@@ -470,6 +526,8 @@ def progress():
                            chart_data_calories_burned=chart_data_calories_burned,
                            chart_data_calories_consumed=chart_data_calories_consumed,
                            chart_data_net_calories=chart_data_net_calories,
+                           chart_data_bmr=chart_data_bmr,
+                           chart_data_exercise=chart_data_exercise,
                            user_bmr=user_bmr,
                            # Pasar fechas de Quito para debug
                            hoy_quito=hoy_quito,
