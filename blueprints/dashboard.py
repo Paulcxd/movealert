@@ -191,7 +191,7 @@ def index():
         """, (user_id, start_of_day_utc, end_of_day_utc))
         walking_data = cur.fetchone()
         daily_stats['total_walking_calories'] = float(walking_data[0])
-        daily_stats['calories_burned_today'] += float(walking_data[0])
+        daily_stats['calories_burned_today'] = round(daily_stats['calories_burned_today'] + float(walking_data[0]), 1)
         
         cur.execute("""
             SELECT COALESCE(SUM(calories_burned), 0.0) 
@@ -200,7 +200,7 @@ def index():
         """, (user_id, start_of_day_utc, end_of_day_utc))
         cycling_data = cur.fetchone()
         daily_stats['total_cycling_calories'] = float(cycling_data[0])
-        daily_stats['calories_burned_today'] += float(cycling_data[0])
+        daily_stats['calories_burned_today'] = round(daily_stats['calories_burned_today'] + float(cycling_data[0]), 1)
         
         # Calorías consumidas hoy
         cur.execute("""
