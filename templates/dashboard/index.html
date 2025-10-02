@@ -7,278 +7,296 @@
     <h2 class="text-3xl font-bold text-gray-800 mb-6">Bienvenido, {{ g.user.username }} 👋</h2>
 
     <div class="mt-10 text-center">
-        <a href="{{ url_for('exercises.register_exercise') }}" class="submit-button inline-block">Registrar Nuevo
-            Ejercicio</a>
-        <a href="{{ url_for('nutrition.calorie_tracker') }}" class="submit-button inline-block ml-4">➕ Registrar
-            Comida</a>
+        <a href="{{ url_for('exercises.register_exercise') }}" class="submit-button inline-block">Registrar Nuevo Ejercicio</a>
+        <a href="{{ url_for('nutrition.calorie_tracker') }}" class="submit-button inline-block ml-4">➕ Registrar Comida</a>
     </div>
     <br>
 
-    {# --- Balance Calórico --- #}
+    {# --- Balance Calórico MEJORADO --- #}
     <h3 class="text-2xl font-semibold text-gray-800 mb-6 mt-8">Balance Calórico ⚖️</h3>
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
         {# Calorías Consumidas #}
-        <div
-            class="p-6 rounded-xl shadow-lg {% if daily_stats.calories_consumed_today <= daily_goals.goal_calories_consumed %}bg-gradient-to-r from-blue-400 to-cyan-500{% else %}bg-gradient-to-r from-yellow-400 to-orange-500{% endif %} text-white transform hover-scale">
+        <div class="p-6 rounded-xl shadow-lg {% if daily_stats.calories_consumed_today <= daily_goals.goal_calories_consumed %}bg-gradient-to-r from-blue-400 to-cyan-500{% else %}bg-gradient-to-r from-yellow-400 to-orange-500{% endif %} text-white transform hover-scale">
             <div class="flex items-center justify-between">
                 <div>
                     <h4 class="text-xl font-semibold mb-2">🍽️ Calorías Consumidas</h4>
                     <p class="text-4xl font-bold">
                         {{ daily_stats.calories_consumed_today }} / {{ daily_goals.goal_calories_consumed }} Kcal
                     </p>
-                    {% if daily_stats.calories_consumed_today <= daily_goals.goal_calories_consumed %} <p
-                        class="text-lg mt-2 flex items-center">
+                    {% if daily_stats.calories_consumed_today <= daily_goals.goal_calories_consumed %}
+                    <p class="text-lg mt-2 flex items-center">
                         <span class="mr-2">✅</span> Dentro del objetivo
-                        </p>
-                        {% else %}
-                        <p class="text-lg mt-2">
-                            Excedido por <span class="font-bold">{{ (daily_stats.calories_consumed_today -
-                                daily_goals.goal_calories_consumed) }} Kcal</span>
-                        </p>
-                        {% endif %}
+                    </p>
+                    {% else %}
+                    <p class="text-lg mt-2">
+                        Excedido por <span class="font-bold">{{ (daily_stats.calories_consumed_today - daily_goals.goal_calories_consumed) }} Kcal</span>
+                    </p>
+                    {% endif %}
                 </div>
                 <div class="text-5xl">
                     🍽️
                 </div>
             </div>
-            {% set raw_consumed_pct = (daily_stats.calories_consumed_today / daily_goals.goal_calories_consumed * 100)
-            %}
-            {% set consumed_pct = raw_consumed_pct if raw_consumed_pct <= 100 else 100 %} <div
-                class="mt-4 bg-white bg-opacity-30 rounded-full h-3">
-                <div class="bg-white h-3 rounded-full transition-all" style="width: {{ consumed_pct | round(1) }}%">
-                </div>
+            {% set raw_consumed_pct = (daily_stats.calories_consumed_today / daily_goals.goal_calories_consumed * 100) %}
+            {% set consumed_pct = raw_consumed_pct if raw_consumed_pct <= 100 else 100 %}
+            <div class="mt-4 bg-white bg-opacity-30 rounded-full h-3">
+                <div class="bg-white h-3 rounded-full transition-all" style="width: {{ consumed_pct | round(1) }}%"></div>
+            </div>
+            <p class="text-right text-sm mt-1 opacity-90">
+                {{ consumed_pct | round(1) }}% del objetivo
+            </p>
         </div>
-        <p class="text-right text-sm mt-1 opacity-90">
-            {{ consumed_pct | round(1) }}% del objetivo
-        </p>
+
+        {# Calorías Quemadas (Ejercicio + BMR) #}
+        <div class="p-6 rounded-xl shadow-lg {% if daily_stats.total_calories_out >= daily_goals.goal_calories_burned %}bg-gradient-to-r from-green-400 to-emerald-500{% else %}bg-gradient-to-r from-orange-400 to-red-500{% endif %} text-white transform hover-scale">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h4 class="text-xl font-semibold mb-2">🔥 Calorías Quemadas</h4>
+                    <p class="text-3xl font-bold">
+                        {{ daily_stats.total_calories_out }} Kcal
+                    </p>
+                    <p class="text-sm opacity-90 mt-1">
+                        💪 Ejercicio: {{ daily_stats.calories_burned_today }} Kcal<br>
+                        🏠 BMR: {{ daily_stats.bmr_today }} Kcal
+                    </p>
+                    {% if daily_stats.total_calories_out >= daily_goals.goal_calories_burned %}
+                    <p class="text-lg mt-2 flex items-center">
+                        <span class="mr-2">🎉</span> ¡Meta superada!
+                    </p>
+                    {% else %}
+                    <p class="text-lg mt-2">
+                        Te faltan <span class="font-bold">{{ (daily_goals.goal_calories_burned - daily_stats.total_calories_out) | round(1) }} Kcal</span>
+                    </p>
+                    {% endif %}
+                </div>
+                <div class="text-5xl">
+                    🔥
+                </div>
+            </div>
+            {% set raw_burned_pct = (daily_stats.total_calories_out / daily_goals.goal_calories_burned * 100) %}
+            {% set burned_pct = raw_burned_pct if raw_burned_pct <= 100 else 100 %}
+            <div class="mt-4 bg-white bg-opacity-30 rounded-full h-3">
+                <div class="bg-white h-3 rounded-full transition-all" style="width: {{ burned_pct | round(1) }}%"></div>
+            </div>
+            <p class="text-right text-sm mt-1 opacity-90">
+                {{ burned_pct | round(1) }}% completado
+            </p>
+        </div>
+
+        {# Balance Neto MEJORADO #}
+        <div class="p-6 rounded-xl shadow-lg {% if daily_stats.net_calories <= 0 %}bg-gradient-to-r from-purple-400 to-indigo-500{% else %}bg-gradient-to-r from-pink-400 to-rose-500{% endif %} text-white transform hover-scale">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h4 class="text-xl font-semibold mb-2">⚖️ Balance Neto</h4>
+                    <p class="text-4xl font-bold">
+                        {{ "%.1f"|format(daily_stats.net_calories) }} Kcal
+                    </p>
+                    {% if daily_stats.net_calories <= 0 %}
+                    <p class="text-lg mt-2 flex items-center">
+                        <span class="mr-2">📉</span> Déficit calórico
+                    </p>
+                    {% else %}
+                    <p class="text-lg mt-2 flex items-center">
+                        <span class="mr-2">📈</span> Superávit calórico
+                    </p>
+                    {% endif %}
+                </div>
+                <div class="text-5xl">
+                    {% if daily_stats.net_calories <= 0 %}📉{% else %}📈{% endif %}
+                </div>
+            </div>
+            <div class="mt-4 text-sm opacity-90">
+                <p>🍽️ Consumidas: {{ daily_stats.calories_consumed_today }} Kcal</p>
+                <p>🔥 Quemadas: {{ daily_stats.total_calories_out }} Kcal</p>
+            </div>
+        </div>
     </div>
 
-    {# Calorías Quemadas #}
-    <div
-        class="p-6 rounded-xl shadow-lg {% if daily_stats.calories_burned_today >= daily_goals.goal_calories_burned %}bg-gradient-to-r from-green-400 to-emerald-500{% else %}bg-gradient-to-r from-orange-400 to-red-500{% endif %} text-white transform hover-scale">
-        <div class="flex items-center justify-between">
-            <div>
-                <h4 class="text-xl font-semibold mb-2">🔥 Calorías Quemadas</h4>
-                <p class="text-4xl font-bold">
-                    {{ daily_stats.calories_burned_today }} / {{ daily_goals.goal_calories_burned }} Kcal
-                </p>
-                {% if daily_stats.calories_burned_today >= daily_goals.goal_calories_burned %}
-                <p class="text-lg mt-2 flex items-center">
-                    <span class="mr-2">🎉</span> ¡Meta superada! ¡Excelente trabajo!
-                </p>
+    {# --- Sección de Metas Diarias Mejorada --- #}
+    <h3 class="text-2xl font-semibold text-gray-800 mb-6 mt-8">Tus Metas Diarias 🎯</h3>
+
+    {# Grid de ejercicios #}
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 mb-10">
+        {# Macro para generar tarjetas de ejercicio #}
+        {% macro exercise_card(exercise_name, current_value, goal_value, unit, icon) %}
+        {% set raw_exercise_pct = (current_value / goal_value * 100) %}
+        {% set exercise_pct = raw_exercise_pct if raw_exercise_pct <= 100 else 100 %}
+        <div class="p-5 rounded-xl shadow-md hover-scale 
+                   {% if current_value >= goal_value %}bg-green-50 border-2 border-green-200{% else %}bg-gray-50 border-2 border-gray-200{% endif %}">
+            <div class="flex items-center justify-between mb-3">
+                <h4 class="text-lg font-semibold text-gray-800">{{ icon }} {{ exercise_name }}</h4>
+                <span class="text-2xl">{{ icon }}</span>
+            </div>
+            <p class="text-2xl font-bold {% if current_value >= goal_value %}text-green-700{% else %}text-gray-700{% endif %} mb-2">
+                {{ current_value }} / {{ goal_value }}{% if unit %} {{ unit }}{% endif %}
+            </p>
+            <div class="bg-gray-200 rounded-full h-2.5 mb-2">
+                <div class="{% if current_value >= goal_value %}bg-green-500{% else %}bg-blue-500{% endif %} h-2.5 rounded-full transition-all"
+                    style="width: {{ exercise_pct | round(1) }}%">
+                </div>
+            </div>
+            <div class="flex justify-between text-sm text-gray-600">
+                <span>{{ exercise_pct | round(1) }}%</span>
+                {% if current_value >= goal_value %}
+                <span class="text-green-600 font-semibold">✅ Completado</span>
                 {% else %}
-                <p class="text-lg mt-2">
-                    Te faltan <span class="font-bold">{{ (daily_goals.goal_calories_burned -
-                        daily_stats.calories_burned_today) | round(2) }} Kcal</span>
-                </p>
+                <span class="text-blue-600">Faltan {{ goal_value - current_value }}{% if unit %} {{ unit }}{% endif %}</span>
                 {% endif %}
             </div>
-            <div class="text-5xl">
-                {% if daily_stats.calories_burned_today >= daily_goals.goal_calories_burned %}🔥{% else %}💪{% endif %}
-            </div>
         </div>
-        {% set raw_burned_pct = (daily_stats.calories_burned_today / daily_goals.goal_calories_burned * 100) %}
-        {% set burned_pct = raw_burned_pct if raw_burned_pct <= 100 else 100 %} <div
-            class="mt-4 bg-white bg-opacity-30 rounded-full h-3">
-            <div class="bg-white h-3 rounded-full transition-all" style="width: {{ burned_pct | round(1) }}%"></div>
+        {% endmacro %}
+
+        {# Tarjetas de ejercicios #}
+        {{ exercise_card('Sentadillas', daily_stats.total_squats, daily_goals.goal_total_squats, '', '🦵') }}
+        {{ exercise_card('Zancadas', daily_stats.total_lunges, daily_goals.goal_total_lunges, '', '🚶') }}
+        {{ exercise_card('Flexiones', daily_stats.total_pushups, daily_goals.goal_total_pushups, '', '🏋️') }}
+        {{ exercise_card('Elevación de Talones', daily_stats.total_calf_raises, daily_goals.goal_total_calf_raises, '', '👣') }}
+        {{ exercise_card('Plancha', daily_stats.total_plank_duration, daily_goals.goal_total_plank_duration, 's', '⏱️') }}
+        {{ exercise_card('Curl de Bíceps', daily_stats.total_bicep_curls, daily_goals.goal_total_bicep_curls, '', '💪') }}
+        {{ exercise_card('Remo Inclinado', daily_stats.total_bent_over_rows, daily_goals.goal_total_bent_over_rows, '', '🚣') }}
+        {{ exercise_card('Press Militar', daily_stats.total_military_press, daily_goals.goal_total_military_press, '', '⬆️') }}
+        {{ exercise_card('Extensión de Codo', daily_stats.total_tricep_extensions, daily_goals.goal_total_tricep_extensions, '', '💪') }}
+        {{ exercise_card('Elevación de Tronco', daily_stats.total_sit_ups, daily_goals.goal_total_sit_ups, '', '🔺') }}
+        {{ exercise_card('Crunch Invertido', daily_stats.total_reverse_crunches, daily_goals.goal_total_reverse_crunches, '', '🔄') }}
+        {{ exercise_card('Peso Muerto', daily_stats.total_dumbbell_deadlifts, daily_goals.goal_total_dumbbell_deadlifts, '', '🏋️‍♂️') }}
+        {{ exercise_card('Caminata', daily_stats.total_walking_calories, daily_goals.goal_walking_calories, 'Kcal', '🚶‍♂️') }}
+        {{ exercise_card('Bicicleta', daily_stats.total_cycling_calories, daily_goals.goal_cycling_calories, 'Kcal', '🚴') }}
     </div>
-    <p class="text-right text-sm mt-1 opacity-90">
-        {{ burned_pct | round(1) }}% completado
-    </p>
-</div>
-</div>
 
-{# --- Sección de Metas Diarias Mejorada --- #}
-<h3 class="text-2xl font-semibold text-gray-800 mb-6 mt-8">Tus Metas Diarias 🎯</h3>
-
-{# Grid de ejercicios #}
-<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 mb-10">
-    {# Macro para generar tarjetas de ejercicio #}
-    {% macro exercise_card(exercise_name, current_value, goal_value, unit, icon) %}
-    {% set raw_exercise_pct = (current_value / goal_value * 100) %}
-    {% set exercise_pct = raw_exercise_pct if raw_exercise_pct <= 100 else 100 %} <div
-        class="p-5 rounded-xl shadow-md hover-scale 
-                   {% if current_value >= goal_value %}bg-green-50 border-2 border-green-200{% else %}bg-gray-50 border-2 border-gray-200{% endif %}">
-        <div class="flex items-center justify-between mb-3">
-            <h4 class="text-lg font-semibold text-gray-800">{{ icon }} {{ exercise_name }}</h4>
-            <span class="text-2xl">{{ icon }}</span>
-        </div>
-        <p
-            class="text-2xl font-bold {% if current_value >= goal_value %}text-green-700{% else %}text-gray-700{% endif %} mb-2">
-            {{ current_value }} / {{ goal_value }}{% if unit %} {{ unit }}{% endif %}
-        </p>
-        <div class="bg-gray-200 rounded-full h-2.5 mb-2">
-            <div class="{% if current_value >= goal_value %}bg-green-500{% else %}bg-blue-500{% endif %} h-2.5 rounded-full transition-all"
-                style="width: {{ exercise_pct | round(1) }}%">
+    {# Resumen de progreso general ACTUALIZADO #}
+    <div class="bg-gradient-to-r from-indigo-50 to-purple-50 p-6 rounded-xl mb-8">
+        <h4 class="text-xl font-semibold text-gray-800 mb-4">📊 Resumen de Progreso</h4>
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
+            <div class="bg-white p-4 rounded-lg shadow-sm">
+                <p class="text-2xl font-bold {% if daily_stats.net_calories <= 0 %}text-green-600{% else %}text-red-600{% endif %}">
+                    {{ "%.1f"|format(daily_stats.net_calories) }} Kcal
+                </p>
+                <p class="text-sm text-gray-600">Balance Neto</p>
+            </div>
+            <div class="bg-white p-4 rounded-lg shadow-sm">
+                <p class="text-2xl font-bold text-green-600">
+                    {{ [
+                    daily_stats.total_squats >= daily_goals.goal_total_squats,
+                    daily_stats.total_lunges >= daily_goals.goal_total_lunges,
+                    daily_stats.total_pushups >= daily_goals.goal_total_pushups,
+                    daily_stats.total_calf_raises >= daily_goals.goal_total_calf_raises,
+                    daily_stats.total_plank_duration >= daily_goals.goal_total_plank_duration,
+                    daily_stats.total_bicep_curls >= daily_goals.goal_total_bicep_curls,
+                    daily_stats.total_bent_over_rows >= daily_goals.goal_total_bent_over_rows,
+                    daily_stats.total_military_press >= daily_goals.goal_total_military_press,
+                    daily_stats.total_tricep_extensions >= daily_goals.goal_total_tricep_extensions,
+                    daily_stats.total_sit_ups >= daily_goals.goal_total_sit_ups,
+                    daily_stats.total_reverse_crunches >= daily_goals.goal_total_reverse_crunches,
+                    daily_stats.total_dumbbell_deadlifts >= daily_goals.goal_total_dumbbell_deadlifts
+                    ] | select | list | length }} / 12
+                </p>
+                <p class="text-sm text-gray-600">Ejercicios completados</p>
+            </div>
+            <div class="bg-white p-4 rounded-lg shadow-sm">
+                <p class="text-2xl font-bold text-blue-600">{{ "%.1f"|format(daily_stats.total_calories_out) }}</p>
+                <p class="text-sm text-gray-600">Total quemadas</p>
+            </div>
+            <div class="bg-white p-4 rounded-lg shadow-sm">
+                <p class="text-2xl font-bold text-purple-600">{{ latest_exercises | length + latest_meals | length }}</p>
+                <p class="text-sm text-gray-600">Registros hoy</p>
             </div>
         </div>
-        <div class="flex justify-between text-sm text-gray-600">
-            <span>{{ exercise_pct | round(1) }}%</span>
-            {% if current_value >= goal_value %}
-            <span class="text-green-600 font-semibold">✅ Completado</span>
+    </div>
+
+    {# Últimos registros - Ejercicios y Comidas #}
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+        {# Últimos ejercicios registrados #}
+        <div>
+            <h3 class="text-2xl font-semibold text-gray-800 mb-4">Últimos Ejercicios 📝</h3>
+            {% if latest_exercises %}
+            <div class="table-container max-h-80 bg-gray-50 rounded-lg">
+                <table class="min-w-full">
+                    <thead class="bg-gray-200 sticky top-0">
+                        <tr>
+                            <th class="py-3 px-4 text-left font-semibold text-gray-700">Tipo</th>
+                            <th class="py-3 px-4 text-left font-semibold text-gray-700">Valor</th>
+                            <th class="py-3 px-4 text-left font-semibold text-gray-700">Fecha y Hora</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-200">
+                        {% for exercise in latest_exercises %}
+                        <tr class="hover:bg-gray-100">
+                            <td class="py-3 px-4 font-medium text-gray-800">{{ exercise.type }}</td>
+                            <td class="py-3 px-4">
+                                <span class="inline-block px-2 py-1 bg-blue-100 text-blue-800 rounded-full text-sm">
+                                    {{ exercise.value }}
+                                </span>
+                            </td>
+                            <td class="py-3 px-4 text-gray-600">{{ exercise.timestamp }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
             {% else %}
-            <span class="text-blue-600">Faltan {{ goal_value - current_value }}{% if unit %} {{ unit }}{% endif
-                %}</span>
+            <div class="text-center py-8 bg-gray-50 rounded-lg">
+                <p class="text-gray-600 text-lg mb-4">No has registrado ejercicios recientemente.</p>
+                <p class="text-gray-500 mb-4">¡Es hora de moverse! 💪</p>
+            </div>
             {% endif %}
         </div>
-</div>
-{% endmacro %}
 
-{# Tarjetas de ejercicios #}
-{{ exercise_card('Sentadillas', daily_stats.total_squats, daily_goals.goal_total_squats, '', '🦵') }}
-{{ exercise_card('Zancadas', daily_stats.total_lunges, daily_goals.goal_total_lunges, '', '🚶') }}
-{{ exercise_card('Flexiones', daily_stats.total_pushups, daily_goals.goal_total_pushups, '', '🏋️') }}
-{{ exercise_card('Elevación de Talones', daily_stats.total_calf_raises, daily_goals.goal_total_calf_raises, '', '👣') }}
-{{ exercise_card('Plancha', daily_stats.total_plank_duration, daily_goals.goal_total_plank_duration, 's', '⏱️') }}
-{{ exercise_card('Curl de Bíceps', daily_stats.total_bicep_curls, daily_goals.goal_total_bicep_curls, '', '💪') }}
-{{ exercise_card('Remo Inclinado', daily_stats.total_bent_over_rows, daily_goals.goal_total_bent_over_rows, '', '🚣') }}
-{{ exercise_card('Press Militar', daily_stats.total_military_press, daily_goals.goal_total_military_press, '', '⬆️') }}
-{{ exercise_card('Extensión de Codo', daily_stats.total_tricep_extensions, daily_goals.goal_total_tricep_extensions, '',
-'💪') }}
-{{ exercise_card('Elevación de Tronco', daily_stats.total_sit_ups, daily_goals.goal_total_sit_ups, '', '🔺') }}
-{{ exercise_card('Crunch Invertido', daily_stats.total_reverse_crunches, daily_goals.goal_total_reverse_crunches, '',
-'🔄') }}
-{{ exercise_card('Peso Muerto', daily_stats.total_dumbbell_deadlifts, daily_goals.goal_total_dumbbell_deadlifts, '',
-'🏋️‍♂️') }}
-{{ exercise_card('Caminata', daily_stats.total_walking_calories, daily_goals.goal_walking_calories, 'Kcal', '🚶‍♂️') }}
-{{ exercise_card('Bicicleta', daily_stats.total_cycling_calories, daily_goals.goal_cycling_calories, 'Kcal', '🚴') }}
-</div>
-
-{# Resumen de progreso general #}
-<div class="bg-gradient-to-r from-indigo-50 to-purple-50 p-6 rounded-xl mb-8">
-    <h4 class="text-xl font-semibold text-gray-800 mb-4">📊 Resumen de Progreso</h4>
-    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
-        <div class="bg-white p-4 rounded-lg shadow-sm">
-            {% set net_calories = daily_stats.calories_consumed_today - daily_stats.calories_burned_today %}
-            <p class="text-2xl font-bold {% if net_calories <= 0 %}text-green-600{% else %}text-red-600{% endif %}">
-                {{ "%.1f"|format(net_calories) }} Kcal
-            </p>
-            <p class="text-sm text-gray-600">Balance Neto</p>
-        </div>
-        <div class="bg-white p-4 rounded-lg shadow-sm">
-            <p class="text-2xl font-bold text-green-600">
-                {{ [
-                daily_stats.total_squats >= daily_goals.goal_total_squats,
-                daily_stats.total_lunges >= daily_goals.goal_total_lunges,
-                daily_stats.total_pushups >= daily_goals.goal_total_pushups,
-                daily_stats.total_calf_raises >= daily_goals.goal_total_calf_raises,
-                daily_stats.total_plank_duration >= daily_goals.goal_total_plank_duration,
-                daily_stats.total_bicep_curls >= daily_goals.goal_total_bicep_curls,
-                daily_stats.total_bent_over_rows >= daily_goals.goal_total_bent_over_rows,
-                daily_stats.total_military_press >= daily_goals.goal_total_military_press,
-                daily_stats.total_tricep_extensions >= daily_goals.goal_total_tricep_extensions,
-                daily_stats.total_sit_ups >= daily_goals.goal_total_sit_ups,
-                daily_stats.total_reverse_crunches >= daily_goals.goal_total_reverse_crunches,
-                daily_stats.total_dumbbell_deadlifts >= daily_goals.goal_total_dumbbell_deadlifts
-                ] | select | list | length }} / 12
-            </p>
-            <p class="text-sm text-gray-600">Ejercicios completados</p>
-        </div>
-        <div class="bg-white p-4 rounded-lg shadow-sm">
-            <p class="text-2xl font-bold text-blue-600">{{ "%.1f"|format(daily_stats.calories_burned_today) }}</p>
-            <p class="text-sm text-gray-600">Kcal quemadas</p>
-        </div>
-        <div class="bg-white p-4 rounded-lg shadow-sm">
-            <p class="text-2xl font-bold text-purple-600">{{ latest_exercises | length + latest_meals | length }}</p>
-            <p class="text-sm text-gray-600">Registros hoy</p>
+        {# Últimas comidas registradas #}
+        <div>
+            <h3 class="text-2xl font-semibold text-gray-800 mb-4">Últimas Comidas 🍽️</h3>
+            {% if latest_meals %}
+            <div class="table-container max-h-80 bg-gray-50 rounded-lg">
+                <table class="min-w-full">
+                    <thead class="bg-gray-200 sticky top-0">
+                        <tr>
+                            <th class="py-3 px-4 text-left font-semibold text-gray-700">Comida</th>
+                            <th class="py-3 px-4 text-left font-semibold text-gray-700">Calorías</th>
+                            <th class="py-3 px-4 text-left font-semibold text-gray-700">Horario</th>
+                            <th class="py-3 px-4 text-left font-semibold text-gray-700">Registro</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-200">
+                        {% for meal in latest_meals %}
+                        <tr class="hover:bg-gray-100">
+                            <td class="py-3 px-4 font-medium text-gray-800">{{ meal.food_name }}</td>
+                            <td class="py-3 px-4">
+                                <span class="inline-block px-2 py-1 bg-orange-100 text-orange-800 rounded-full text-sm">
+                                    {{ meal.calories }} Kcal
+                                </span>
+                            </td>
+                            <td class="py-3 px-4 text-gray-600">
+                                {{ meal.start_eating }} - {{ meal.end_eating }}
+                            </td>
+                            <td class="py-3 px-4 text-gray-600">{{ meal.timestamp }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="text-center py-8 bg-gray-50 rounded-lg">
+                <p class="text-gray-600 text-lg mb-4">No has registrado comidas hoy.</p>
+                <p class="text-gray-500 mb-4">¡Registra tu primera comida! 🍎</p>
+            </div>
+            {% endif %}
         </div>
     </div>
-</div>
 
-{# Últimos registros - Ejercicios y Comidas #}
-<div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
-    {# Últimos ejercicios registrados #}
-    <div>
-        <h3 class="text-2xl font-semibold text-gray-800 mb-4">Últimos Ejercicios 📝</h3>
-        {% if latest_exercises %}
-        <div class="table-container max-h-80 bg-gray-50 rounded-lg">
-            <table class="min-w-full">
-                <thead class="bg-gray-200 sticky top-0">
-                    <tr>
-                        <th class="py-3 px-4 text-left font-semibold text-gray-700">Tipo</th>
-                        <th class="py-3 px-4 text-left font-semibold text-gray-700">Valor</th>
-                        <th class="py-3 px-4 text-left font-semibold text-gray-700">Fecha y Hora</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-gray-200">
-                    {% for exercise in latest_exercises %}
-                    <tr class="hover:bg-gray-100">
-                        <td class="py-3 px-4 font-medium text-gray-800">{{ exercise.type }}</td>
-                        <td class="py-3 px-4">
-                            <span class="inline-block px-2 py-1 bg-blue-100 text-blue-800 rounded-full text-sm">
-                                {{ exercise.value }}
-                            </span>
-                        </td>
-                        <td class="py-3 px-4 text-gray-600">{{ exercise.timestamp }}</td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
-        {% else %}
-        <div class="text-center py-8 bg-gray-50 rounded-lg">
-            <p class="text-gray-600 text-lg mb-4">No has registrado ejercicios recientemente.</p>
-            <p class="text-gray-500 mb-4">¡Es hora de moverse! 💪</p>
-        </div>
-        {% endif %}
+    {# Botones de acción #}
+    <div class="mt-10 text-center space-y-4 md:space-y-0 md:space-x-4">
+        <a href="{{ url_for('exercises.register_exercise') }}"
+            class="inline-block px-8 py-3 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 shadow-md">
+            ➕ Registrar Nuevo Ejercicio
+        </a>
+        <a href="{{ url_for('nutrition.calorie_tracker') }}"
+            class="inline-block px-8 py-3 bg-green-600 text-white rounded-lg hover:bg-green-700 shadow-md">
+            🍽️ Registrar Comida
+        </a>
+        <a href="{{ url_for('exercises.history') }}"
+            class="inline-block px-8 py-3 border-2 border-indigo-600 text-indigo-600 rounded-lg hover:bg-indigo-50">
+            📊 Ver Historial Completo
+        </a>
     </div>
-
-    {# Últimas comidas registradas #}
-    <div>
-        <h3 class="text-2xl font-semibold text-gray-800 mb-4">Últimas Comidas 🍽️</h3>
-        {% if latest_meals %}
-        <div class="table-container max-h-80 bg-gray-50 rounded-lg">
-            <table class="min-w-full">
-                <thead class="bg-gray-200 sticky top-0">
-                    <tr>
-                        <th class="py-3 px-4 text-left font-semibold text-gray-700">Comida</th>
-                        <th class="py-3 px-4 text-left font-semibold text-gray-700">Calorías</th>
-                        <th class="py-3 px-4 text-left font-semibold text-gray-700">Horario</th>
-                        <th class="py-3 px-4 text-left font-semibold text-gray-700">Registro</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-gray-200">
-                    {% for meal in latest_meals %}
-                    <tr class="hover:bg-gray-100">
-                        <td class="py-3 px-4 font-medium text-gray-800">{{ meal.food_name }}</td>
-                        <td class="py-3 px-4">
-                            <span class="inline-block px-2 py-1 bg-orange-100 text-orange-800 rounded-full text-sm">
-                                {{ meal.calories }} Kcal
-                            </span>
-                        </td>
-                        <td class="py-3 px-4 text-gray-600">
-                            {{ meal.start_eating }} - {{ meal.end_eating }}
-                        </td>
-                        <td class="py-3 px-4 text-gray-600">{{ meal.timestamp }}</td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
-        {% else %}
-        <div class="text-center py-8 bg-gray-50 rounded-lg">
-            <p class="text-gray-600 text-lg mb-4">No has registrado comidas hoy.</p>
-            <p class="text-gray-500 mb-4">¡Registra tu primera comida! 🍎</p>
-        </div>
-        {% endif %}
-    </div>
-</div>
-
-{# Botones de acción #}
-<div class="mt-10 text-center space-y-4 md:space-y-0 md:space-x-4">
-    <a href="{{ url_for('exercises.register_exercise') }}"
-        class="inline-block px-8 py-3 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 shadow-md">
-        ➕ Registrar Nuevo Ejercicio
-    </a>
-    <a href="{{ url_for('nutrition.calorie_tracker') }}"
-        class="inline-block px-8 py-3 bg-green-600 text-white rounded-lg hover:bg-green-700 shadow-md">
-        🍽️ Registrar Comida
-    </a>
-    <a href="{{ url_for('exercises.history') }}"
-        class="inline-block px-8 py-3 border-2 border-indigo-600 text-indigo-600 rounded-lg hover:bg-indigo-50">
-        📊 Ver Historial Completo
-    </a>
-</div>
 </div>
 
 <script>
