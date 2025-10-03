@@ -12,7 +12,7 @@ logger = logging.getLogger(__name__)
 
 nutrition_bp = Blueprint('nutrition', __name__, template_folder='../templates/nutrition')
 
-@nutrition_bp.route('/nutrition')
+@nutrition_bp.route('/')
 @login_required
 def calorie_tracker():
     """Página principal del tracker de calorías"""
@@ -69,7 +69,7 @@ def calorie_tracker():
         if conn:
             conn.close()
 
-@nutrition_bp.route('/nutrition/add_meal', methods=['POST'])
+@nutrition_bp.route('/add_meal', methods=['POST'])
 @login_required
 def add_meal():
     """Agregar una nueva comida"""
@@ -191,7 +191,7 @@ def add_meal():
             conn.close()
             logger.info("🔒 Conexión a BD cerrada")
 
-@nutrition_bp.route('/nutrition/update_meal/<int:meal_id>', methods=['POST'])
+@nutrition_bp.route('/update_meal/<int:meal_id>', methods=['POST'])
 @login_required
 def update_meal(meal_id):
     """Actualizar una comida existente"""
@@ -298,7 +298,7 @@ def update_meal(meal_id):
         if conn:
             conn.close()
 
-@nutrition_bp.route('/nutrition/delete_meal/<int:meal_id>', methods=['POST'])
+@nutrition_bp.route('/delete_meal/<int:meal_id>', methods=['POST'])
 @login_required
 def delete_meal(meal_id):
     """Eliminar una comida"""
