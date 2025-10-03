@@ -1,17 +1,199 @@
 {% extends 'base.html' %}
 
-{% block title %}Registro de Calorías{% endblock %}
+{% block title %}Registro de Calorías - MoveAlert{% endblock %}
 
 {% block content %}
-<div class="bg-white p-8 rounded-lg shadow-xl">
-    <h2 class="text-3xl font-bold text-gray-800 mb-6">Registro de Calorías 🍽️</h2>
-    
-    <div class="bg-yellow-50 border-l-4 border-yellow-400 p-4 mb-6">
-        <p class="text-yellow-700">Página en construcción. Próximamente podrás registrar tus comidas aquí.</p>
+<div class="bg-white p-6 rounded-xl shadow-lg fade-in">
+    <!-- Header -->
+    <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center mb-8 pb-6 border-b border-gray-200">
+        <div class="mb-4 lg:mb-0">
+            <h1 class="text-3xl font-bold text-gray-800 mb-2">🍽️ Registro de Calorías</h1>
+            <p class="text-gray-600 text-lg">Controla tu ingesta calórica diaria</p>
+        </div>
+        <div class="bg-gradient-to-r from-orange-500 to-red-600 text-white px-6 py-3 rounded-xl shadow-lg">
+            <p class="text-sm font-medium">Calorías Consumidas Hoy</p>
+            <p class="text-3xl font-bold">{{ today_calories }} <span class="text-xl">Kcal</span></p>
+            <p class="text-xs opacity-90">{{ today }}</p>
+        </div>
     </div>
-    
-    <div class="text-center">
-        <a href="{{ url_for('dashboard.index') }}" class="submit-button inline-block">Volver al Dashboard</a>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+        <!-- Formulario para agregar comida -->
+        <div class="card">
+            <div class="card-header">
+                <h3 class="card-title">➕ Agregar Nueva Comida</h3>
+            </div>
+            <div class="p-6">
+                <form id="mealForm">
+                    <div class="space-y-4">
+                        <div>
+                            <label for="food_name" class="block text-sm font-medium text-gray-700 mb-2">
+                                Nombre de la Comida *
+                            </label>
+                            <input type="text" id="food_name" name="food_name" required
+                                   class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
+                                   placeholder="Ej: Almuerzo, Desayuno, Snack...">
+                        </div>
+
+                        <div>
+                            <label for="calories" class="block text-sm font-medium text-gray-700 mb-2">
+                                Calorías (Kcal) *
+                            </label>
+                            <input type="number" id="calories" name="calories" required min="1"
+                                   class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
+                                   placeholder="Ej: 500">
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label for="start_eating" class="block text-sm font-medium text-gray-700 mb-2">
+                                    Inicio de Comida
+                                </label>
+                                <input type="datetime-local" id="start_eating" name="start_eating"
+                                       class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500">
+                            </div>
+
+                            <div>
+                                <label for="end_eating" class="block text-sm font-medium text-gray-700 mb-2">
+                                    Fin de Comida
+                                </label>
+                                <input type="datetime-local" id="end_eating" name="end_eating"
+                                       class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500">
+                            </div>
+                        </div>
+
+                        <div class="flex space-x-4 pt-4">
+                            <button type="submit" 
+                                    class="flex-1 submit-button bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700">
+                                💾 Guardar Comida
+                            </button>
+                            <button type="button" id="clearForm" 
+                                    class="px-6 py-3 bg-gray-500 text-white rounded-md hover:bg-gray-600 transition-colors">
+                                🗑️ Limpiar
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Lista de comidas recientes -->
+        <div class="card">
+            <div class="card-header flex justify-between items-center">
+                <h3 class="card-title">📋 Últimas Comidas Registradas</h3>
+                <span class="text-sm text-gray-500">{{ meals|length }} comidas</span>
+            </div>
+            <div class="p-4">
+                {% if meals %}
+                <div class="space-y-3 max-h-96 overflow-y-auto">
+                    {% for meal in meals %}
+                    <div class="bg-gray-50 p-4 rounded-lg border border-gray-200 meal-item" data-meal-id="{{ meal.id }}">
+                        <div class="flex justify-between items-start mb-2">
+                            <h4 class="font-semibold text-gray-800 text-lg">{{ meal.food_name }}</h4>
+                            <span class="bg-orange-100 text-orange-800 text-sm px-2 py-1 rounded-full font-medium">
+                                {{ meal.calories }} Kcal
+                            </span>
+                        </div>
+                        
+                        <div class="text-sm text-gray-600 space-y-1">
+                            <div class="flex justify-between">
+                                <span>🕐 Inicio:</span>
+                                <span>{{ meal.start_eating.replace('T', ' ') if meal.start_eating else 'No especificado' }}</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span>🕒 Fin:</span>
+                                <span>{{ meal.end_eating.replace('T', ' ') if meal.end_eating else 'No especificado' }}</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span>📅 Registrado:</span>
+                                <span>{{ meal.created_at }}</span>
+                            </div>
+                        </div>
+                        
+                        <div class="flex space-x-2 mt-3 pt-3 border-t border-gray-200">
+                            <button class="edit-meal-btn flex-1 bg-blue-500 text-white py-1 px-3 rounded text-sm hover:bg-blue-600 transition-colors">
+                                ✏️ Editar
+                            </button>
+                            <button class="delete-meal-btn flex-1 bg-red-500 text-white py-1 px-3 rounded text-sm hover:bg-red-600 transition-colors">
+                                🗑️ Eliminar
+                            </button>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="text-center py-8 text-gray-500">
+                    <div class="text-4xl mb-2">🍽️</div>
+                    <p class="text-lg font-medium">No hay comidas registradas</p>
+                    <p class="text-sm">¡Agrega tu primera comida usando el formulario!</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
     </div>
 </div>
+
+<!-- Modal para editar comida -->
+<div id="editModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center hidden z-50">
+    <div class="bg-white rounded-xl shadow-2xl p-6 w-full max-w-md mx-4">
+        <div class="flex justify-between items-center mb-4">
+            <h3 class="text-xl font-bold text-gray-800">✏️ Editar Comida</h3>
+            <button id="closeModal" class="text-gray-500 hover:text-gray-700 text-2xl">&times;</button>
+        </div>
+        
+        <form id="editMealForm">
+            <input type="hidden" id="edit_meal_id">
+            <div class="space-y-4">
+                <div>
+                    <label for="edit_food_name" class="block text-sm font-medium text-gray-700 mb-2">
+                        Nombre de la Comida *
+                    </label>
+                    <input type="text" id="edit_food_name" name="food_name" required
+                           class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                </div>
+
+                <div>
+                    <label for="edit_calories" class="block text-sm font-medium text-gray-700 mb-2">
+                        Calorías (Kcal) *
+                    </label>
+                    <input type="number" id="edit_calories" name="calories" required min="1"
+                           class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label for="edit_start_eating" class="block text-sm font-medium text-gray-700 mb-2">
+                            Inicio de Comida
+                        </label>
+                        <input type="datetime-local" id="edit_start_eating" name="start_eating"
+                               class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                    </div>
+
+                    <div>
+                        <label for="edit_end_eating" class="block text-sm font-medium text-gray-700 mb-2">
+                            Fin de Comida
+                        </label>
+                        <input type="datetime-local" id="edit_end_eating" name="end_eating"
+                               class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                    </div>
+                </div>
+
+                <div class="flex space-x-4 pt-4">
+                    <button type="submit" 
+                            class="flex-1 submit-button bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700">
+                        💾 Actualizar
+                    </button>
+                    <button type="button" id="cancelEdit" 
+                            class="px-6 py-3 bg-gray-500 text-white rounded-md hover:bg-gray-600 transition-colors">
+                        ❌ Cancelar
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/nutrition.js') }}"></script>
 {% endblock %}
