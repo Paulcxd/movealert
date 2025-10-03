@@ -1,4 +1,4 @@
-// static/js/nutrition.js - VERSIÓN MEJORADA
+// static/js/nutrition.js - VERSIÓN CORREGIDA
 
 class NutritionTracker {
     constructor() {
@@ -107,7 +107,7 @@ class NutritionTracker {
         try {
             console.log('📡 Enviando solicitud POST a /nutrition/add_meal...');
 
-            // Mostrar loading en el botón - BUSCAR POR CLASE en lugar de ID
+            // Mostrar loading en el botón
             const submitBtn = e.target.querySelector('button[type="submit"]');
             const originalText = submitBtn.innerHTML;
             submitBtn.innerHTML = '⏳ Guardando...';
@@ -386,10 +386,11 @@ class NutritionTracker {
     showNotification(message, type) {
         console.log(`📢 Notificación [${type}]: ${message}`);
 
-        // Crear notificación
+        // Crear notificación - CORREGIDO: sin salto de línea en el template string
         const notification = document.createElement('div');
-        notification.className = `fixed top-4 right-4 p-4 rounded-lg shadow-lg z-50 ${type === 'success' ? 'bg-green-500 text-white' : 'bg-red-500 text-white'
-            }`;
+        notification.className = `fixed top-4 right-4 p-4 rounded-lg shadow-lg z-50 ${
+            type === 'success' ? 'bg-green-500 text-white' : 'bg-red-500 text-white'
+        }`;
         notification.textContent = message;
 
         document.body.appendChild(notification);
