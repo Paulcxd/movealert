@@ -131,19 +131,22 @@ def add_meal():
         
         print(f"💾 Insertando en BD: {food_name}, {calories}, {start_dt}, {end_dt}")
         
+        # CORRECCIÓN: Usar RETURNING id en el mismo INSERT
         cur.execute("""
             INSERT INTO calorie_entries (user_id, food_name, calories, start_eating, end_eating)
             VALUES (%s, %s, %s, %s, %s)
+            RETURNING id
         """, (g.user['id'], food_name, calories, start_dt, end_dt))
         
+        # Obtener el ID inmediatamente después del INSERT
+        meal_id = cur.fetchone()[0]
+        
+        # Hacer commit
         conn.commit()
         
-        # Obtener el ID del nuevo registro
-        cur.execute("""INSERT... RETURNING id""")
-        meal_id = cur.fetchone()[0]
-        conn.commit()
+        # Actualizar balance de calorías del día
         if update_today_balance(g.user['id']):
-            print("✅ Balance actualizado")
+            print("✅ Balance actualizado después de agregar comida")
         
         print(f"✅ Comida registrada exitosamente - ID: {meal_id}")
         
@@ -238,8 +241,6 @@ def update_meal(meal_id):
             return jsonify({'success': False, 'message': 'Comida no encontrada'})
         
         print(f"💾 Actualizando comida: {food_name}, {calories}, {start_dt}, {end_dt}")
-        if update_today_balance(g.user['id']):
-            print("✅ Balance actualizado")
         
         # Actualizar la comida
         cur.execute("""
@@ -249,6 +250,10 @@ def update_meal(meal_id):
         """, (food_name, calories, start_dt, end_dt, meal_id, g.user['id']))
         
         conn.commit()
+        
+        # Actualizar balance de calorías del día
+        if update_today_balance(g.user['id']):
+            print("✅ Balance actualizado después de actualizar comida")
         
         print(f"✅ Comida actualizada exitosamente - ID: {meal_id}")
         
@@ -301,9 +306,11 @@ def delete_meal(meal_id):
         cur.execute("DELETE FROM calorie_entries WHERE id = %s AND user_id = %s", (meal_id, g.user['id']))
         conn.commit()
         
-        print(f"✅ Comida eliminada exitosamente - ID: {meal_id}")
+        # Actualizar balance de calorías del día
         if update_today_balance(g.user['id']):
-            print("✅ Balance actualizado")
+            print("✅ Balance actualizado después de eliminar comida")
+        
+        print(f"✅ Comida eliminada exitosamente - ID: {meal_id}")
         
         return jsonify({'success': True, 'message': 'Comida eliminada exitosamente'})
         
