@@ -1,6 +1,7 @@
 # blueprints/calorie_calculations.py
 from datetime import datetime, timedelta, timezone
 from config import get_db_connection
+from collections import defaultdict
 
 # Configuración de zona horaria
 QUITO_TZ = timezone(timedelta(hours=-5))
@@ -359,6 +360,52 @@ def get_daily_balance_history(user_id, days=30):
     except Exception as e:
         print(f"Error getting daily balance history: {e}")
         return []
+    finally:
+        if conn:
+            conn.close()
+
+def get_calories_summary_from_balances(user_id):
+    """Obtiene resumen de calorías por semana y mes desde la tabla de balances"""
+    conn = get_db_connection()
+    try:
+        cur = conn.cursor()
+        
+        cur.execute("""
+            SELECT date, calories_exercise, calories_consumed 
+            FROM daily_calorie_balance 
+            WHERE user_id = %s 
+            ORDER BY date
+        """, (user_id,))
+        
+        balances = cur.fetchall()
+        
+        weekly_summary_calories = defaultdict(float)
+        monthly_summary_calories = defaultdict(float)
+        weekly_summary_consumed = defaultdict(float)
+        monthly_summary_consumed = defaultdict(float)
+        
+        for date, calories_exercise, calories_consumed in balances:
+            fecha_quito = date
+            
+            week_start_date = fecha_quito - timedelta(days=fecha_quito.weekday())
+            week_key = week_start_date.strftime('%Y-%m-%d')
+            weekly_summary_calories[week_key] += float(calories_exercise)
+            weekly_summary_consumed[week_key] += calories_consumed
+
+            month_key = fecha_quito.strftime('%Y-%m')
+            monthly_summary_calories[month_key] += float(calories_exercise)
+            monthly_summary_consumed[month_key] += calories_consumed
+
+        weekly_summary_calories = {k: round(v, 2) for k, v in sorted(weekly_summary_calories.items(), reverse=True)}
+        monthly_summary_calories = {k: round(v, 2) for k, v in sorted(monthly_summary_calories.items(), reverse=True)}
+        weekly_summary_consumed = {k: v for k, v in sorted(weekly_summary_consumed.items(), reverse=True)}
+        monthly_summary_consumed = {k: v for k, v in sorted(monthly_summary_consumed.items(), reverse=True)}
+        
+        return weekly_summary_calories, monthly_summary_calories, weekly_summary_consumed, monthly_summary_consumed
+        
+    except Exception as e:
+        print(f"Error getting calories summary from balances: {e}")
+        return defaultdict(float), defaultdict(float), defaultdict(float), defaultdict(float)
     finally:
         if conn:
             conn.close()
