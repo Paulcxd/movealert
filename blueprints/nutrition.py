@@ -139,8 +139,11 @@ def add_meal():
         conn.commit()
         
         # Obtener el ID del nuevo registro
-        cur.execute("SELECT LASTVAL()")
+        cur.execute("""INSERT... RETURNING id""")
         meal_id = cur.fetchone()[0]
+        conn.commit()
+        if update_today_balance(g.user['id']):
+            print("✅ Balance actualizado")
         
         print(f"✅ Comida registrada exitosamente - ID: {meal_id}")
         
@@ -235,6 +238,8 @@ def update_meal(meal_id):
             return jsonify({'success': False, 'message': 'Comida no encontrada'})
         
         print(f"💾 Actualizando comida: {food_name}, {calories}, {start_dt}, {end_dt}")
+        if update_today_balance(g.user['id']):
+            print("✅ Balance actualizado")
         
         # Actualizar la comida
         cur.execute("""
@@ -297,6 +302,8 @@ def delete_meal(meal_id):
         conn.commit()
         
         print(f"✅ Comida eliminada exitosamente - ID: {meal_id}")
+        if update_today_balance(g.user['id']):
+            print("✅ Balance actualizado")
         
         return jsonify({'success': True, 'message': 'Comida eliminada exitosamente'})
         
