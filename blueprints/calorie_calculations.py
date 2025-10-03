@@ -312,3 +312,53 @@ def update_missing_balances(user_id):
     finally:
         if conn:
             conn.close()
+
+def get_daily_balance_history(user_id, days=30):
+    """Obtiene el historial de balance calórico"""
+    conn = get_db_connection()
+    try:
+        cur = conn.cursor()
+        
+        hoy_quito = get_quito_time().date()
+        fecha_inicio = hoy_quito - timedelta(days=days-1)
+        
+        cur.execute("""
+            SELECT date, calories_consumed, calories_exercise, bmr_daily, 
+                   total_calories_out, net_calories
+            FROM daily_calorie_balance 
+            WHERE user_id = %s AND date BETWEEN %s AND %s
+            ORDER BY date
+        """, (user_id, fecha_inicio, hoy_quito))
+        
+        balances = cur.fetchall()
+        
+        balance_dict = {row[0]: {
+            'calories_consumed': row[1],
+            'calories_exercise': float(row[2]),
+            'bmr_daily': float(row[3]),
+            'total_calories_out': float(row[4]),
+            'net_calories': float(row[5])
+        } for row in balances}
+        
+        history = []
+        for i in range(days):
+            fecha = fecha_inicio + timedelta(days=i)
+            if fecha in balance_dict:
+                history.append(balance_dict[fecha])
+            else:
+                history.append({
+                    'calories_consumed': 0,
+                    'calories_exercise': 0.0,
+                    'bmr_daily': 0.0,
+                    'total_calories_out': 0.0,
+                    'net_calories': 0.0
+                })
+        
+        return history
+        
+    except Exception as e:
+        print(f"Error getting daily balance history: {e}")
+        return []
+    finally:
+        if conn:
+            conn.close()
