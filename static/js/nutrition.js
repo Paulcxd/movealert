@@ -1,4 +1,4 @@
-// static/js/nutrition.js
+// static/js/nutrition.js - VERSIÓN MEJORADA
 
 class NutritionTracker {
     constructor() {
@@ -10,9 +10,16 @@ class NutritionTracker {
     initializeEventListeners() {
         console.log('🔗 Configurando event listeners...');
         
-        // Formulario principal - PREVENIR ENVÍO TRADICIONAL
-        document.getElementById('mealForm').addEventListener('submit', (e) => {
-            e.preventDefault(); // ¡IMPORTANTE! Prevenir el envío tradicional
+        // Formulario principal
+        const mealForm = document.getElementById('mealForm');
+        if (!mealForm) {
+            console.error('❌ No se encontró el formulario mealForm');
+            return;
+        }
+        
+        mealForm.addEventListener('submit', (e) => {
+            console.log('📝 Formulario enviado, previniendo envío tradicional...');
+            e.preventDefault();
             this.handleAddMeal(e);
         });
         
@@ -39,7 +46,6 @@ class NutritionTracker {
         const now = new Date();
         const oneHourLater = new Date(now.getTime() + 60 * 60 * 1000);
         
-        // Formatear para input datetime-local
         const formatForInput = (date) => {
             const year = date.getFullYear();
             const month = String(date.getMonth() + 1).padStart(2, '0');
@@ -50,15 +56,15 @@ class NutritionTracker {
             return `${year}-${month}-${day}T${hours}:${minutes}`;
         };
         
-        // Establecer valores por defecto
         const startInput = document.getElementById('start_eating');
         const endInput = document.getElementById('end_eating');
         
-        startInput.value = formatForInput(now);
-        endInput.value = formatForInput(oneHourLater);
-        
-        console.log(`⏰ Hora inicio: ${startInput.value}`);
-        console.log(`⏰ Hora fin: ${endInput.value}`);
+        if (startInput && endInput) {
+            startInput.value = formatForInput(now);
+            endInput.value = formatForInput(oneHourLater);
+            console.log(`⏰ Hora inicio: ${startInput.value}`);
+            console.log(`⏰ Hora fin: ${endInput.value}`);
+        }
     }
 
     async handleAddMeal(e) {
@@ -99,7 +105,14 @@ class NutritionTracker {
         console.log('📦 Datos finales a enviar:', data);
         
         try {
-            console.log('📡 Enviando solicitud a /nutrition/add_meal...');
+            console.log('📡 Enviando solicitud POST a /nutrition/add_meal...');
+            
+            // Mostrar loading en el botón
+            const submitBtn = e.target.querySelector('.submit-button');
+            const originalText = submitBtn.innerHTML;
+            submitBtn.innerHTML = '⏳ Guardando...';
+            submitBtn.disabled = true;
+            
             const response = await fetch('/nutrition/add_meal', {
                 method: 'POST',
                 headers: {
@@ -118,11 +131,19 @@ class NutritionTracker {
                 this.addMealToDOM(result.meal);
                 this.updateTodayCalories();
             } else {
-                this.showNotification(result.message, 'error');
+                this.showNotification(result.message || 'Error desconocido', 'error');
             }
+            
         } catch (error) {
             console.error('❌ Error en handleAddMeal:', error);
             this.showNotification('Error de conexión al agregar la comida', 'error');
+        } finally {
+            // Restaurar botón
+            const submitBtn = e.target.querySelector('.submit-button');
+            if (submitBtn) {
+                submitBtn.innerHTML = '💾 Guardar Comida';
+                submitBtn.disabled = false;
+            }
         }
     }
 
@@ -356,7 +377,7 @@ class NutritionTracker {
             // Recargar la página para actualizar las calorías del día
             setTimeout(() => {
                 window.location.reload();
-            }, 1000);
+            }, 1500);
         } catch (error) {
             console.error('❌ Error actualizando calorías:', error);
         }
