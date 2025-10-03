@@ -70,7 +70,7 @@ def get_first_exercise_date(user_id):
                 UNION ALL SELECT timestamp FROM dumbbell_deadlift_entries WHERE user_id = %s
                 UNION ALL SELECT timestamp FROM walking_entries WHERE user_id = %s
                 UNION ALL SELECT timestamp FROM cycling_entries WHERE user_id = %s
-                UNION ALL SELECT created_at FROM calorie_entries WHERE user_id = %s
+                UNION ALL SELECT end_eating FROM calorie_entries WHERE user_id = %s
             ) AS all_dates
         """, (user_id, user_id, user_id, user_id, user_id, user_id, user_id, user_id, 
               user_id, user_id, user_id, user_id, user_id, user_id, user_id))
@@ -244,7 +244,7 @@ def get_daily_exercise_summary(user_id, target_date_quito, conn, cur):
     cur.execute("""
         SELECT COALESCE(SUM(calories), 0) 
         FROM calorie_entries 
-        WHERE user_id = %s AND DATE(created_at) = %s
+        WHERE user_id = %s AND DATE(end_eating) = %s
     """, (user_id, target_date_quito))
     calories_consumed_result = cur.fetchone()
     daily_summary['calories_consumed'] = calories_consumed_result[0]
