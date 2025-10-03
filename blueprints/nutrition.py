@@ -2,8 +2,13 @@ from flask import Blueprint, render_template, request, jsonify, g, flash, redire
 from blueprints.auth import login_required
 from config import get_db_connection
 import psycopg2
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from blueprints.calorie_calculations import update_today_balance
+import logging
+
+# Configurar logging
+logging.basicConfig(level=logging.DEBUG)
+logger = logging.getLogger(__name__)
 
 nutrition_bp = Blueprint('nutrition', __name__, template_folder='../templates/nutrition')
 
@@ -11,7 +16,7 @@ nutrition_bp = Blueprint('nutrition', __name__, template_folder='../templates/nu
 @login_required
 def calorie_tracker():
     """Página principal del tracker de calorías"""
-    print("🍽️ Cargando página de nutrición...")
+    logger.info("🍽️ Cargando página de nutrición...")
     conn = get_db_connection()
     try:
         cur = conn.cursor()
@@ -26,7 +31,7 @@ def calorie_tracker():
         """, (g.user['id'],))
         
         meals = cur.fetchall()
-        print(f"📊 Comidas encontradas: {len(meals)}")
+        logger.info(f"📊 Comidas encontradas: {len(meals)}")
         
         # Formatear las comidas para la template
         formatted_meals = []
@@ -49,7 +54,7 @@ def calorie_tracker():
         """, (g.user['id'], today))
         
         today_calories = cur.fetchone()[0]
-        print(f"🔥 Calorías de hoy: {today_calories}")
+        logger.info(f"🔥 Calorías de hoy: {today_calories}")
         
         return render_template('nutrition.html',
                              meals=formatted_meals,
@@ -57,7 +62,7 @@ def calorie_tracker():
                              today=today.strftime('%Y-%m-%d'))
         
     except Exception as e:
-        print(f"❌ ERROR al cargar datos: {str(e)}")
+        logger.error(f"❌ ERROR al cargar datos: {str(e)}")
         flash(f'Error al cargar los datos: {str(e)}', 'error')
         return render_template('nutrition.html', meals=[], today_calories=0, today=datetime.now().date().strftime('%Y-%m-%d'))
     finally:
@@ -68,11 +73,11 @@ def calorie_tracker():
 @login_required
 def add_meal():
     """Agregar una nueva comida"""
-    print("➕ Iniciando agregar comida...")
+    logger.info("➕ Iniciando agregar comida...")
     conn = None
     try:
         data = request.get_json()
-        print(f"📨 Datos recibidos: {data}")
+        logger.info(f"📨 Datos recibidos: {data}")
         
         food_name = data.get('food_name', '').strip()
         calories = data.get('calories', '0')
@@ -81,74 +86,78 @@ def add_meal():
         
         # Validaciones
         if not food_name:
-            print("❌ Nombre de comida vacío")
+            logger.error("❌ Nombre de comida vacío")
             return jsonify({'success': False, 'message': 'El nombre de la comida es requerido'})
         
         try:
             calories = int(calories)
         except (ValueError, TypeError):
-            print(f"❌ Calorías inválidas: {calories}")
+            logger.error(f"❌ Calorías inválidas: {calories}")
             return jsonify({'success': False, 'message': 'Las calorías deben ser un número válido'})
         
         if calories <= 0:
-            print(f"❌ Calorías <= 0: {calories}")
+            logger.error(f"❌ Calorías <= 0: {calories}")
             return jsonify({'success': False, 'message': 'Las calorías deben ser mayores a 0'})
         
         # Manejar fechas - Si no vienen, usar valores por defecto
-        now = datetime.now()
+        now = datetime.now(timezone.utc)
         one_hour_later = now + timedelta(hours=1)
         
         if start_eating:
             try:
-                start_dt = datetime.fromisoformat(start_eating.replace('Z', '+00:00'))
-                print(f"📅 Start eating proporcionado: {start_dt}")
+                # Convertir string a datetime object
+                start_dt = datetime.fromisoformat(start_eating.replace('Z', '+00:00')).replace(tzinfo=timezone.utc)
+                logger.info(f"📅 Start eating proporcionado: {start_dt}")
             except ValueError as e:
-                print(f"❌ Error parseando start_eating: {e}")
+                logger.error(f"❌ Error parseando start_eating: {e}")
                 return jsonify({'success': False, 'message': 'Formato de fecha de inicio inválido'})
         else:
             start_dt = now
-            print(f"📅 Start eating por defecto: {start_dt}")
+            logger.info(f"📅 Start eating por defecto: {start_dt}")
         
         if end_eating:
             try:
-                end_dt = datetime.fromisoformat(end_eating.replace('Z', '+00:00'))
-                print(f"📅 End eating proporcionado: {end_dt}")
+                end_dt = datetime.fromisoformat(end_eating.replace('Z', '+00:00')).replace(tzinfo=timezone.utc)
+                logger.info(f"📅 End eating proporcionado: {end_dt}")
             except ValueError as e:
-                print(f"❌ Error parseando end_eating: {e}")
+                logger.error(f"❌ Error parseando end_eating: {e}")
                 return jsonify({'success': False, 'message': 'Formato de fecha de fin inválido'})
         else:
             end_dt = one_hour_later
-            print(f"📅 End eating por defecto: {end_dt}")
+            logger.info(f"📅 End eating por defecto: {end_dt}")
         
         # Verificar que end_eating sea después de start_eating
         if end_dt <= start_dt:
-            print(f"⚠️ End eating ({end_dt}) no es después de start eating ({start_dt})")
+            logger.warning(f"⚠️ End eating ({end_dt}) no es después de start eating ({start_dt})")
             end_dt = start_dt + timedelta(hours=1)
-            print(f"📅 End eating ajustado: {end_dt}")
+            logger.info(f"📅 End eating ajustado: {end_dt}")
         
         conn = get_db_connection()
         cur = conn.cursor()
         
-        print(f"💾 Insertando en BD: {food_name}, {calories}, {start_dt}, {end_dt}")
+        logger.info(f"💾 Insertando en BD: user_id={g.user['id']}, food_name={food_name}, calories={calories}, start_eating={start_dt}, end_eating={end_dt}")
         
         # CORRECCIÓN: Usar RETURNING id en el mismo INSERT
         cur.execute("""
             INSERT INTO calorie_entries (user_id, food_name, calories, start_eating, end_eating)
             VALUES (%s, %s, %s, %s, %s)
-            RETURNING id
+            RETURNING id, created_at
         """, (g.user['id'], food_name, calories, start_dt, end_dt))
         
-        # Obtener el ID inmediatamente después del INSERT
-        meal_id = cur.fetchone()[0]
+        # Obtener el ID y created_at inmediatamente después del INSERT
+        result = cur.fetchone()
+        meal_id = result[0]
+        created_at = result[1]
         
-        # Hacer commit
+        # Hacer commit EXPLÍCITO
         conn.commit()
+        logger.info(f"✅ Commit realizado exitosamente - Comida ID: {meal_id}")
         
         # Actualizar balance de calorías del día
         if update_today_balance(g.user['id']):
-            print("✅ Balance actualizado después de agregar comida")
+            logger.info("✅ Balance actualizado después de agregar comida")
         
-        print(f"✅ Comida registrada exitosamente - ID: {meal_id}")
+        logger.info(f"✅ Comida registrada exitosamente - ID: {meal_id}")
         
         return jsonify({
             'success': True, 
@@ -159,28 +168,38 @@ def add_meal():
                 'calories': calories,
                 'start_eating': start_dt.strftime('%Y-%m-%dT%H:%M'),
                 'end_eating': end_dt.strftime('%Y-%m-%dT%H:%M'),
-                'created_at': datetime.now().strftime('%d/%m/%Y %H:%M')
+                'created_at': created_at.strftime('%d/%m/%Y %H:%M')
             }
         })
         
-    except Exception as e:
-        print(f"❌ ERROR en add_meal: {str(e)}")
+    except psycopg2.Error as e:
+        logger.error(f"❌ ERROR de PostgreSQL en add_meal: {str(e)}")
+        logger.error(f"❌ Código de error: {e.pgcode}, Mensaje: {e.pgerror}")
         if conn:
             conn.rollback()
+            logger.info("🔄 Rollback realizado debido a error")
+        return jsonify({'success': False, 'message': f'Error de base de datos al registrar la comida: {str(e)}'})
+    except Exception as e:
+        logger.error(f"❌ ERROR general en add_meal: {str(e)}")
+        logger.error(f"❌ Tipo de error: {type(e).__name__}")
+        if conn:
+            conn.rollback()
+            logger.info("🔄 Rollback realizado debido a error")
         return jsonify({'success': False, 'message': f'Error al registrar la comida: {str(e)}'})
     finally:
         if conn:
             conn.close()
+            logger.info("🔒 Conexión a BD cerrada")
 
 @nutrition_bp.route('/nutrition/update_meal/<int:meal_id>', methods=['POST'])
 @login_required
 def update_meal(meal_id):
     """Actualizar una comida existente"""
-    print(f"✏️ Iniciando actualización de comida ID: {meal_id}")
+    logger.info(f"✏️ Iniciando actualización de comida ID: {meal_id}")
     conn = None
     try:
         data = request.get_json()
-        print(f"📨 Datos recibidos para actualizar: {data}")
+        logger.info(f"📨 Datos recibidos para actualizar: {data}")
         
         food_name = data.get('food_name', '').strip()
         calories = data.get('calories', '0')
@@ -189,41 +208,41 @@ def update_meal(meal_id):
         
         # Validaciones
         if not food_name:
-            print("❌ Nombre de comida vacío en actualización")
+            logger.error("❌ Nombre de comida vacío en actualización")
             return jsonify({'success': False, 'message': 'El nombre de la comida es requerido'})
         
         try:
             calories = int(calories)
         except (ValueError, TypeError):
-            print(f"❌ Calorías inválidas en actualización: {calories}")
+            logger.error(f"❌ Calorías inválidas en actualización: {calories}")
             return jsonify({'success': False, 'message': 'Las calorías deben ser un número válido'})
         
         if calories <= 0:
-            print(f"❌ Calorías <= 0 en actualización: {calories}")
+            logger.error(f"❌ Calorías <= 0 en actualización: {calories}")
             return jsonify({'success': False, 'message': 'Las calorías deben ser mayores a 0'})
         
         # Manejar fechas
         if start_eating:
             try:
-                start_dt = datetime.fromisoformat(start_eating.replace('Z', '+00:00'))
-                print(f"📅 Start eating (update): {start_dt}")
+                start_dt = datetime.fromisoformat(start_eating.replace('Z', '+00:00')).replace(tzinfo=timezone.utc)
+                logger.info(f"📅 Start eating (update): {start_dt}")
             except ValueError as e:
-                print(f"❌ Error parseando start_eating en update: {e}")
+                logger.error(f"❌ Error parseando start_eating en update: {e}")
                 return jsonify({'success': False, 'message': 'Formato de fecha de inicio inválido'})
         else:
-            start_dt = datetime.now()
-            print(f"📅 Start eating por defecto (update): {start_dt}")
+            start_dt = datetime.now(timezone.utc)
+            logger.info(f"📅 Start eating por defecto (update): {start_dt}")
         
         if end_eating:
             try:
-                end_dt = datetime.fromisoformat(end_eating.replace('Z', '+00:00'))
-                print(f"📅 End eating (update): {end_dt}")
+                end_dt = datetime.fromisoformat(end_eating.replace('Z', '+00:00')).replace(tzinfo=timezone.utc)
+                logger.info(f"📅 End eating (update): {end_dt}")
             except ValueError as e:
-                print(f"❌ Error parseando end_eating en update: {e}")
+                logger.error(f"❌ Error parseando end_eating en update: {e}")
                 return jsonify({'success': False, 'message': 'Formato de fecha de fin inválido'})
         else:
             end_dt = start_dt + timedelta(hours=1)
-            print(f"📅 End eating por defecto (update): {end_dt}")
+            logger.info(f"📅 End eating por defecto (update): {end_dt}")
         
         conn = get_db_connection()
         cur = conn.cursor()
@@ -233,14 +252,14 @@ def update_meal(meal_id):
         result = cur.fetchone()
         
         if not result:
-            print(f"❌ Comida no encontrada: {meal_id}")
+            logger.error(f"❌ Comida no encontrada: {meal_id}")
             return jsonify({'success': False, 'message': 'Comida no encontrada'})
         
         if result[0] != g.user['id']:
-            print(f"❌ Comida no pertenece al usuario: {meal_id}")
+            logger.error(f"❌ Comida no pertenece al usuario: {meal_id}")
             return jsonify({'success': False, 'message': 'Comida no encontrada'})
         
-        print(f"💾 Actualizando comida: {food_name}, {calories}, {start_dt}, {end_dt}")
+        logger.info(f"💾 Actualizando comida: {food_name}, {calories}, {start_dt}, {end_dt}")
         
         # Actualizar la comida
         cur.execute("""
@@ -250,12 +269,13 @@ def update_meal(meal_id):
         """, (food_name, calories, start_dt, end_dt, meal_id, g.user['id']))
         
         conn.commit()
+        logger.info("✅ Commit de actualización realizado")
         
         # Actualizar balance de calorías del día
         if update_today_balance(g.user['id']):
-            print("✅ Balance actualizado después de actualizar comida")
+            logger.info("✅ Balance actualizado después de actualizar comida")
         
-        print(f"✅ Comida actualizada exitosamente - ID: {meal_id}")
+        logger.info(f"✅ Comida actualizada exitosamente - ID: {meal_id}")
         
         return jsonify({
             'success': True, 
@@ -270,7 +290,7 @@ def update_meal(meal_id):
         })
         
     except Exception as e:
-        print(f"❌ ERROR en update_meal: {str(e)}")
+        logger.error(f"❌ ERROR en update_meal: {str(e)}")
         if conn:
             conn.rollback()
         return jsonify({'success': False, 'message': f'Error al actualizar la comida: {str(e)}'})
@@ -282,7 +302,7 @@ def update_meal(meal_id):
 @login_required
 def delete_meal(meal_id):
     """Eliminar una comida"""
-    print(f"🗑️ Iniciando eliminación de comida ID: {meal_id}")
+    logger.info(f"🗑️ Iniciando eliminación de comida ID: {meal_id}")
     conn = None
     try:
         conn = get_db_connection()
@@ -293,29 +313,30 @@ def delete_meal(meal_id):
         result = cur.fetchone()
         
         if not result:
-            print(f"❌ Comida no encontrada para eliminar: {meal_id}")
+            logger.error(f"❌ Comida no encontrada para eliminar: {meal_id}")
             return jsonify({'success': False, 'message': 'Comida no encontrada'})
         
         if result[0] != g.user['id']:
-            print(f"❌ Comida no pertenece al usuario para eliminar: {meal_id}")
+            logger.error(f"❌ Comida no pertenece al usuario para eliminar: {meal_id}")
             return jsonify({'success': False, 'message': 'Comida no encontrada'})
         
-        print(f"💾 Eliminando comida ID: {meal_id}")
+        logger.info(f"💾 Eliminando comida ID: {meal_id}")
         
         # Eliminar la comida
         cur.execute("DELETE FROM calorie_entries WHERE id = %s AND user_id = %s", (meal_id, g.user['id']))
         conn.commit()
+        logger.info("✅ Commit de eliminación realizado")
         
         # Actualizar balance de calorías del día
         if update_today_balance(g.user['id']):
-            print("✅ Balance actualizado después de eliminar comida")
+            logger.info("✅ Balance actualizado después de eliminar comida")
         
-        print(f"✅ Comida eliminada exitosamente - ID: {meal_id}")
+        logger.info(f"✅ Comida eliminada exitosamente - ID: {meal_id}")
         
         return jsonify({'success': True, 'message': 'Comida eliminada exitosamente'})
         
     except Exception as e:
-        print(f"❌ ERROR en delete_meal: {str(e)}")
+        logger.error(f"❌ ERROR en delete_meal: {str(e)}")
         if conn:
             conn.rollback()
         return jsonify({'success': False, 'message': f'Error al eliminar la comida: {str(e)}'})
