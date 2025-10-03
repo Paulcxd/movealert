@@ -85,7 +85,7 @@
             </div>
             <div class="p-4">
                 {% if meals %}
-                <div class="space-y-3 max-h-96 overflow-y-auto">
+                <div class="space-y-3 max-h-96 overflow-y-auto" id="mealsContainer">
                     {% for meal in meals %}
                     <div class="bg-gray-50 p-4 rounded-lg border border-gray-200 meal-item" data-meal-id="{{ meal.id }}">
                         <div class="flex justify-between items-start mb-2">
@@ -98,11 +98,11 @@
                         <div class="text-sm text-gray-600 space-y-1">
                             <div class="flex justify-between">
                                 <span>🕐 Inicio:</span>
-                                <span>{{ meal.start_eating.replace('T', ' ') if meal.start_eating else 'No especificado' }}</span>
+                                <span class="start-time">{{ meal.start_eating.replace('T', ' ') if meal.start_eating else 'No especificado' }}</span>
                             </div>
                             <div class="flex justify-between">
                                 <span>🕒 Fin:</span>
-                                <span>{{ meal.end_eating.replace('T', ' ') if meal.end_eating else 'No especificado' }}</span>
+                                <span class="end-time">{{ meal.end_eating.replace('T', ' ') if meal.end_eating else 'No especificado' }}</span>
                             </div>
                             <div class="flex justify-between">
                                 <span>📅 Registrado:</span>
@@ -122,7 +122,7 @@
                     {% endfor %}
                 </div>
                 {% else %}
-                <div class="text-center py-8 text-gray-500">
+                <div class="text-center py-8 text-gray-500" id="emptyState">
                     <div class="text-4xl mb-2">🍽️</div>
                     <p class="text-lg font-medium">No hay comidas registradas</p>
                     <p class="text-sm">¡Agrega tu primera comida usando el formulario!</p>

@@ -10,14 +10,21 @@ class NutritionTracker {
     initializeEventListeners() {
         console.log('🔗 Configurando event listeners...');
         
-        // Formulario principal
-        document.getElementById('mealForm').addEventListener('submit', (e) => this.handleAddMeal(e));
+        // Formulario principal - PREVENIR ENVÍO TRADICIONAL
+        document.getElementById('mealForm').addEventListener('submit', (e) => {
+            e.preventDefault(); // ¡IMPORTANTE! Prevenir el envío tradicional
+            this.handleAddMeal(e);
+        });
+        
         document.getElementById('clearForm').addEventListener('click', () => this.clearForm());
         
         // Modal de edición
         document.getElementById('closeModal').addEventListener('click', () => this.closeModal());
         document.getElementById('cancelEdit').addEventListener('click', () => this.closeModal());
-        document.getElementById('editMealForm').addEventListener('submit', (e) => this.handleUpdateMeal(e));
+        document.getElementById('editMealForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            this.handleUpdateMeal(e);
+        });
         
         // Cerrar modal al hacer clic fuera
         document.getElementById('editModal').addEventListener('click', (e) => {
@@ -55,7 +62,6 @@ class NutritionTracker {
     }
 
     async handleAddMeal(e) {
-        e.preventDefault();
         console.log('➕ Procesando nueva comida...');
         
         const formData = new FormData(e.target);
@@ -69,7 +75,7 @@ class NutritionTracker {
         console.log('📦 Datos del formulario:', data);
         
         // Validación básica en frontend
-        if (!data.food_name.trim()) {
+        if (!data.food_name || !data.food_name.trim()) {
             this.showNotification('El nombre de la comida es requerido', 'error');
             return;
         }
@@ -78,6 +84,19 @@ class NutritionTracker {
             this.showNotification('Las calorías deben ser mayores a 0', 'error');
             return;
         }
+        
+        // Si no hay fechas, usar valores por defecto
+        if (!data.start_eating) {
+            const now = new Date();
+            data.start_eating = now.toISOString().slice(0, 16);
+        }
+        
+        if (!data.end_eating) {
+            const oneHourLater = new Date(new Date(data.start_eating).getTime() + 60 * 60 * 1000);
+            data.end_eating = oneHourLater.toISOString().slice(0, 16);
+        }
+        
+        console.log('📦 Datos finales a enviar:', data);
         
         try {
             console.log('📡 Enviando solicitud a /nutrition/add_meal...');
@@ -108,7 +127,6 @@ class NutritionTracker {
     }
 
     async handleUpdateMeal(e) {
-        e.preventDefault();
         const mealId = document.getElementById('edit_meal_id').value;
         console.log(`✏️ Actualizando comida ID: ${mealId}`);
         
@@ -170,7 +188,7 @@ class NutritionTracker {
                 this.updateTodayCalories();
                 
                 // Si no quedan comidas, mostrar mensaje vacío
-                const mealsContainer = document.querySelector('.space-y-3');
+                const mealsContainer = document.getElementById('mealsContainer');
                 if (mealsContainer && mealsContainer.children.length === 0) {
                     this.showEmptyState();
                 }
@@ -192,13 +210,14 @@ class NutritionTracker {
         console.log(`📝 Abriendo modal para editar comida ID: ${mealId}`);
         
         // Obtener fechas del DOM
-        const dateElements = mealElement.querySelectorAll('.text-sm span');
-        let startEating = dateElements[0].nextElementSibling.textContent;
-        let endEating = dateElements[1].nextElementSibling.textContent;
+        const startElement = mealElement.querySelector('.start-time');
+        const endElement = mealElement.querySelector('.end-time');
+        let startEating = startElement ? startElement.textContent : '';
+        let endEating = endElement ? endElement.textContent : '';
         
         // Convertir formato de visualización a formato input datetime-local
         const convertToInputFormat = (dateStr) => {
-            if (dateStr === 'No especificado') return '';
+            if (dateStr === 'No especificado' || !dateStr) return '';
             
             // Formato: "2025-10-02 19:00" -> "2025-10-02T19:00"
             return dateStr.replace(' ', 'T');
@@ -234,17 +253,24 @@ class NutritionTracker {
 
     addMealToDOM(meal) {
         console.log('📝 Agregando comida al DOM:', meal);
-        const mealsContainer = document.querySelector('.space-y-3');
+        const mealsContainer = document.getElementById('mealsContainer');
+        const emptyState = document.getElementById('emptyState');
         
         // Si está vacío, remover el estado vacío
-        const emptyState = mealsContainer.querySelector('.text-center');
         if (emptyState) {
             console.log('🔄 Removiendo estado vacío');
             emptyState.remove();
+            
+            // Crear contenedor si no existe
+            if (!mealsContainer) {
+                const mealsDiv = document.querySelector('.p-4');
+                mealsDiv.innerHTML = '<div class="space-y-3 max-h-96 overflow-y-auto" id="mealsContainer"></div>';
+            }
         }
         
         const mealElement = this.createMealElement(meal);
-        mealsContainer.insertBefore(mealElement, mealsContainer.firstChild);
+        const container = document.getElementById('mealsContainer');
+        container.insertBefore(mealElement, container.firstChild);
         console.log('✅ Comida agregada al DOM');
     }
 
@@ -283,11 +309,11 @@ class NutritionTracker {
             <div class="text-sm text-gray-600 space-y-1">
                 <div class="flex justify-between">
                     <span>🕐 Inicio:</span>
-                    <span>${formatDateTime(meal.start_eating)}</span>
+                    <span class="start-time">${formatDateTime(meal.start_eating)}</span>
                 </div>
                 <div class="flex justify-between">
                     <span>🕒 Fin:</span>
-                    <span>${formatDateTime(meal.end_eating)}</span>
+                    <span class="end-time">${formatDateTime(meal.end_eating)}</span>
                 </div>
                 <div class="flex justify-between">
                     <span>📅 Registrado:</span>
@@ -314,9 +340,9 @@ class NutritionTracker {
 
     showEmptyState() {
         console.log('📭 Mostrando estado vacío');
-        const mealsContainer = document.querySelector('.space-y-3');
-        mealsContainer.innerHTML = `
-            <div class="text-center py-8 text-gray-500">
+        const container = document.querySelector('.p-4');
+        container.innerHTML = `
+            <div class="text-center py-8 text-gray-500" id="emptyState">
                 <div class="text-4xl mb-2">🍽️</div>
                 <p class="text-lg font-medium">No hay comidas registradas</p>
                 <p class="text-sm">¡Agrega tu primera comida usando el formulario!</p>
@@ -328,7 +354,9 @@ class NutritionTracker {
         console.log('🔥 Actualizando calorías del día...');
         try {
             // Recargar la página para actualizar las calorías del día
-            window.location.reload();
+            setTimeout(() => {
+                window.location.reload();
+            }, 1000);
         } catch (error) {
             console.error('❌ Error actualizando calorías:', error);
         }
@@ -348,7 +376,9 @@ class NutritionTracker {
         
         // Remover después de 3 segundos
         setTimeout(() => {
-            notification.remove();
+            if (notification.parentNode) {
+                notification.remove();
+            }
         }, 3000);
     }
 }
