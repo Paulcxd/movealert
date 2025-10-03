@@ -3,6 +3,7 @@ from blueprints.auth import login_required
 from config import get_db_connection
 import psycopg2
 from datetime import datetime, timezone
+from blueprints.calorie_calculations import update_today_balance
 
 exercises_bp = Blueprint('exercises', __name__, template_folder='../templates/exercises')
 
@@ -151,12 +152,15 @@ def register_exercise():
                         else:
                             cur.execute("INSERT INTO walking_entries (user_id, calories_burned) VALUES (%s, %s)", 
                                       (user_id, calories))
+                            if update_today_balance(g.user['id']):
+                                print("✅ Balance actualizado después de ejercicio")
                     
                     elif exercise_type == 'Ciclismo':
                         resistance_level = request.form.get('resistance_level', 1)
                         cur.execute("INSERT INTO cycling_entries (user_id, calories_burned, resistance_level) VALUES (%s, %s, %s)", 
                                   (user_id, calories, int(resistance_level)))
-                
+                        if update_today_balance(g.user['id']):
+                            print("✅ Balance actualizado después de ejercicio")
                 else:
                     # Ejercicios con cálculo MET
                     cur.execute("SELECT exercise_name, met_value FROM exercise_met_values WHERE exercise_name = %s", (exercise_type,))
@@ -168,28 +172,52 @@ def register_exercise():
                     # Las comparaciones ahora usan el nombre original (sin emoji)
                     if exercise_type == 'Sentadillas':
                         cur.execute("INSERT INTO squat_entries (user_id, squats_count, calories_burned) VALUES (%s, %s, %s)", (user_id, value, calories))
+                        if update_today_balance(g.user['id']):
+                            print("✅ Balance actualizado después de ejercicio")
                     elif exercise_type == 'Zancadas':
                         cur.execute("INSERT INTO lunge_entries (user_id, lunges_count, calories_burned) VALUES (%s, %s, %s)", (user_id, value, calories))
+                        if update_today_balance(g.user['id']):
+                            print("✅ Balance actualizado después de ejercicio")
                     elif exercise_type == 'Flexiones de brazos':
                         cur.execute("INSERT INTO pushup_entries (user_id, pushups_count, calories_burned) VALUES (%s, %s, %s)", (user_id, value, calories))
+                        if update_today_balance(g.user['id']):
+                            print("✅ Balance actualizado después de ejercicio")
                     elif exercise_type == 'Elevación de talones':
                         cur.execute("INSERT INTO calf_raise_entries (user_id, calf_raises_count, calories_burned) VALUES (%s, %s, %s)", (user_id, value, calories))
+                        if update_today_balance(g.user['id']):
+                            print("✅ Balance actualizado después de ejercicio")
                     elif exercise_type == 'Plancha':
                         cur.execute("INSERT INTO plank_entries (user_id, duration_seconds, calories_burned) VALUES (%s, %s, %s)", (user_id, value, calories))
+                        if update_today_balance(g.user['id']):
+                            print("✅ Balance actualizado después de ejercicio")
                     elif exercise_type == 'Curl de bíceps':
                         cur.execute("INSERT INTO bicep_curl_entries (user_id, repetitions, calories_burned) VALUES (%s, %s, %s)", (user_id, value, calories))
+                        if update_today_balance(g.user['id']):
+                            print("✅ Balance actualizado después de ejercicio")
                     elif exercise_type == 'Remo inclinado abierto':
                         cur.execute("INSERT INTO bent_over_row_entries (user_id, repetitions, calories_burned) VALUES (%s, %s, %s)", (user_id, value, calories))
+                        if update_today_balance(g.user['id']):
+                            print("✅ Balance actualizado después de ejercicio")
                     elif exercise_type == 'Press militar':
                         cur.execute("INSERT INTO military_press_entries (user_id, repetitions, calories_burned) VALUES (%s, %s, %s)", (user_id, value, calories))
+                        if update_today_balance(g.user['id']):
+                            print("✅ Balance actualizado después de ejercicio")
                     elif exercise_type == 'Extensión de codo de pie':
                         cur.execute("INSERT INTO tricep_extension_entries (user_id, repetitions, calories_burned) VALUES (%s, %s, %s)", (user_id, value, calories))
+                        if update_today_balance(g.user['id']):
+                            print("✅ Balance actualizado después de ejercicio")
                     elif exercise_type == 'Elevación de tronco':
                         cur.execute("INSERT INTO sit_up_entries (user_id, repetitions, calories_burned) VALUES (%s, %s, %s)", (user_id, value, calories))
+                        if update_today_balance(g.user['id']):
+                            print("✅ Balance actualizado después de ejercicio")
                     elif exercise_type == 'Crunch invertido':
                         cur.execute("INSERT INTO reverse_crunch_entries (user_id, repetitions, calories_burned) VALUES (%s, %s, %s)", (user_id, value, calories))
+                        if update_today_balance(g.user['id']):
+                            print("✅ Balance actualizado después de ejercicio")
                     elif exercise_type == 'Peso muerto con mancuernas':
                         cur.execute("INSERT INTO dumbbell_deadlift_entries (user_id, dumbbell_deadlifts_count, calories_burned) VALUES (%s, %s, %s)", (user_id, value, calories))
+                        if update_today_balance(g.user['id']):
+                            print("✅ Balance actualizado después de ejercicio")
                     else:
                         error = "Tipo de ejercicio desconocido."
                     

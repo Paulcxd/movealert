@@ -5,7 +5,7 @@ import psycopg2
 from datetime import datetime
 # Importar la función de cálculo de calorías y factores de tiempo desde el blueprint de ejercicios
 from blueprints.exercises import calculate_calories, EXERCISE_TIME_FACTORS 
-from .bmr_calculator import calculate_bmr, calculate_age
+from .calorie_calculations import calculate_bmr, calculate_age
 
 profile_bp = Blueprint('profile', __name__, template_folder='../templates/profile')
 

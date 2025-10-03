@@ -3,6 +3,7 @@ from blueprints.auth import login_required
 from config import get_db_connection
 import psycopg2
 from datetime import datetime, timedelta
+from blueprints.calorie_calculations import update_today_balance
 
 nutrition_bp = Blueprint('nutrition', __name__, template_folder='../templates/nutrition')
 

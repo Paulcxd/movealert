@@ -3,7 +3,7 @@ from config import get_db_connection, hash_password, verify_password #hashing !!
 import psycopg2
 from datetime import datetime
 import functools
-from .bmr_calculator import calculate_bmr, calculate_age
+from .calorie_calculations import calculate_bmr, calculate_age
 
 auth_bp = Blueprint('auth', __name__, template_folder='../templates/auth')
 
