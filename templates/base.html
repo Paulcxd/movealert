@@ -34,6 +34,7 @@
                     <i class="fas fa-times text-xl"></i>
                 </button>
                 {% if g.user %}
+                <li><a href="{{ url_for('nutrition.calorie_tracker') }}" class="hover:text-indigo-200 block py-2 lg:py-0">🍔 Comidas</a></li>
                 <li><a href="{{ url_for('dashboard.index') }}" class="hover:text-indigo-200 block py-2 lg:py-0">🏅 Home</a></li>
                 <li><a href="{{ url_for('exercises.register_exercise') }}" class="hover:text-indigo-200 block py-2 lg:py-0">💪 Registrar Ejercicio</a></li>
                 <li><a href="{{ url_for('exercises.history') }}" class="hover:text-indigo-200 block py-2 lg:py-0">📝 Historial</a></li>
