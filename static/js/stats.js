@@ -526,8 +526,8 @@ async function loadBalanceData(periodType, page = 1) {
     `;
     
     try {
-        // CORREGIDO: Usar la ruta correcta con /stats/
-        const response = await fetch(`/api/balance/${periodType}?page=${page}`);
+        // CORREGIR: Agregar /stats/ a la ruta del API
+        const response = await fetch(`/stats/api/balance/${periodType}?page=${page}`);
         
         if (!response.ok) {
             throw new Error(`Error HTTP: ${response.status}`);
@@ -623,7 +623,8 @@ async function calculateWeightChange() {
     resultDiv.classList.remove('hidden');
     
     try {
-        const response = await fetch(`/api/weight-change?start_date=${startDate}&end_date=${endDate}`);
+        // CORREGIR: Agregar /stats/ a la ruta del API
+        const response = await fetch(`/stats/api/weight-change?start_date=${startDate}&end_date=${endDate}`);
         
         if (!response.ok) {
             throw new Error(`Error HTTP: ${response.status}`);
