@@ -477,8 +477,17 @@ window.addEventListener('error', function(e) {
     }
 });
 
-// Funciones para el balance calórico interactivo
-function changeBalancePeriod(periodType) {
+// Variables globales para el estado
+let currentPeriod = 'day';
+let currentPage = 1;
+let totalPages = 1;
+
+async function changeBalancePeriod(periodType, page = 1) {
+    currentPeriod = periodType;
+    currentPage = page;
+    
+    console.log(`Cambiando a período: ${periodType}, página: ${page}`);
+    
     // Actualizar botones activos
     document.querySelectorAll('.period-btn').forEach(btn => {
         btn.classList.remove('active', 'bg-blue-100', 'text-blue-800', 'border-blue-500');
@@ -486,22 +495,156 @@ function changeBalancePeriod(periodType) {
     });
     
     const activeBtn = document.querySelector(`.period-btn[data-period="${periodType}"]`);
-    activeBtn.classList.add('active', 'bg-blue-100', 'text-blue-800', 'border-blue-500');
-    activeBtn.classList.remove('bg-gray-100', 'text-gray-600', 'border-transparent');
+    if (activeBtn) {
+        activeBtn.classList.add('active', 'bg-blue-100', 'text-blue-800', 'border-blue-500');
+        activeBtn.classList.remove('bg-gray-100', 'text-gray-600', 'border-transparent');
+    }
     
-    // Aquí iría la llamada AJAX para cargar datos del período seleccionado
-    console.log(`Cambiando a período: ${periodType}`);
-    // fetch(`/api/balance/${periodType}`)... 
-    // Por ahora solo mostramos un mensaje
-    showNotification(`Mostrando datos ${getPeriodName(periodType)}es`, 'info');
+    // Cargar datos del período seleccionado
+    await loadBalanceData(periodType, page);
 }
 
-function getPeriodName(periodType) {
-    const names = { 'day': 'diario', 'week': 'semanal', 'month': 'mensual' };
-    return names[periodType] || 'desconocido';
+async function loadBalanceData(periodType, page = 1) {
+    const tableBody = document.getElementById('balanceTableBody');
+    const paginationControls = document.getElementById('paginationControls');
+    
+    if (!tableBody) {
+        console.error('No se encontró el elemento balanceTableBody');
+        return;
+    }
+    
+    // Mostrar loading
+    tableBody.innerHTML = `
+        <tr>
+            <td colspan="6" class="py-8 text-center">
+                <div class="flex items-center justify-center">
+                    <div class="animate-spin rounded-full h-6 w-6 border-b-2 border-blue-600"></div>
+                    <span class="ml-2 text-gray-600">Cargando datos...</span>
+                </div>
+            </td>
+        </tr>
+    `;
+    
+    try {
+        const response = await fetch(`/api/balance/${periodType}?page=${page}`);
+        
+        if (!response.ok) {
+            throw new Error(`Error HTTP: ${response.status}`);
+        }
+        
+        const data = await response.json();
+        
+        if (data.data && data.data.length > 0) {
+            // Actualizar estado de paginación
+            currentPage = data.current_page;
+            totalPages = data.total_pages;
+            
+            // Renderizar tabla
+            tableBody.innerHTML = data.data.map(balance => `
+                <tr class="hover:bg-gray-50 transition-colors">
+                    <td class="py-3 px-4 text-sm font-medium text-gray-900">
+                        ${balance.period}
+                    </td>
+                    <td class="py-3 px-4 text-sm text-blue-600 font-semibold">
+                        ${Math.round(balance.calories_consumed)} kcal
+                    </td>
+                    <td class="py-3 px-4 text-sm text-purple-600">
+                        ${Math.round(balance.bmr_daily)} kcal
+                    </td>
+                    <td class="py-3 px-4 text-sm text-green-600">
+                        ${balance.calories_exercise.toFixed(1)} kcal
+                    </td>
+                    <td class="py-3 px-4 text-sm text-orange-600 font-semibold">
+                        ${balance.total_calories_out.toFixed(1)} kcal
+                    </td>
+                    <td class="py-3 px-4 text-sm font-bold ${balance.net_calories > 0 ? 'text-red-600' : 'text-green-600'}">
+                        ${balance.net_calories.toFixed(1)} kcal
+                        ${balance.net_calories > 0 ? 
+                            '<span class="text-xs text-red-500">(Superávit)</span>' : 
+                            '<span class="text-xs text-green-500">(Déficit)</span>'}
+                    </td>
+                </tr>
+            `).join('');
+            
+        } else {
+            tableBody.innerHTML = `
+                <tr>
+                    <td colspan="6" class="py-8 text-center text-gray-500">
+                        <div class="text-4xl mb-2">📊</div>
+                        <p>No hay datos disponibles para este período</p>
+                    </td>
+                </tr>
+            `;
+            if (paginationControls) {
+                paginationControls.classList.add('hidden');
+            }
+        }
+        
+        // Actualizar controles de paginación
+        updatePaginationControls();
+        
+    } catch (error) {
+        console.error('Error loading balance data:', error);
+        tableBody.innerHTML = `
+            <tr>
+                <td colspan="6" class="py-8 text-center text-red-500">
+                    <div class="text-4xl mb-2">⚠️</div>
+                    <p>Error al cargar los datos</p>
+                    <p class="text-sm mt-2">${error.message}</p>
+                </td>
+            </tr>
+        `;
+    }
 }
 
-function calculateWeightChange() {
+function updatePaginationControls() {
+    const prevBtn = document.querySelector('.pagination-btn.prev');
+    const nextBtn = document.querySelector('.pagination-btn.next');
+    const pageInfo = document.getElementById('pageInfo');
+    
+    if (!prevBtn || !nextBtn || !pageInfo) {
+        console.warn('Elementos de paginación no encontrados');
+        return;
+    }
+    
+    pageInfo.textContent = `Página ${currentPage} de ${totalPages}`;
+    
+    // Habilitar/deshabilitar botones
+    prevBtn.disabled = currentPage <= 1;
+    nextBtn.disabled = currentPage >= totalPages;
+    
+    // Estilos para botones deshabilitados
+    if (prevBtn.disabled) {
+        prevBtn.classList.add('opacity-50', 'cursor-not-allowed');
+    } else {
+        prevBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+    }
+    
+    if (nextBtn.disabled) {
+        nextBtn.classList.add('opacity-50', 'cursor-not-allowed');
+    } else {
+        nextBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+    }
+    
+    // Mostrar/ocultar controles si hay más de una página
+    const paginationControls = document.getElementById('paginationControls');
+    if (paginationControls) {
+        if (totalPages > 1) {
+            paginationControls.classList.remove('hidden');
+        } else {
+            paginationControls.classList.add('hidden');
+        }
+    }
+}
+
+function changePage(direction) {
+    const newPage = currentPage + direction;
+    if (newPage >= 1 && newPage <= totalPages) {
+        changeBalancePeriod(currentPeriod, newPage);
+    }
+}
+
+async function calculateWeightChange() {
     const startDate = document.getElementById('startDate').value;
     const endDate = document.getElementById('endDate').value;
     const resultDiv = document.getElementById('weightChangeResult');
@@ -525,43 +668,54 @@ function calculateWeightChange() {
     `;
     resultDiv.classList.remove('hidden');
     
-    // Simular llamada AJAX - en producción esto haría fetch a tu API
-    setTimeout(() => {
-        // Esto es un ejemplo - en producción harías una llamada real al backend
-        const netCalories = Math.random() * 10000 - 5000; // Ejemplo aleatorio
-        const kgFat = netCalories / 7700;
+    try {
+        const response = await fetch(`/api/weight-change?start_date=${startDate}&end_date=${endDate}`);
+        const data = await response.json();
+        
+        if (data.error) {
+            resultDiv.innerHTML = `
+                <div class="text-center text-red-500">
+                    <p>${data.error}</p>
+                </div>
+            `;
+            return;
+        }
         
         resultDiv.innerHTML = `
             <div class="text-center">
                 <h4 class="font-semibold text-gray-800 mb-2">Resultado del Período</h4>
-                <p class="text-sm text-gray-600 mb-2">${formatDate(startDate)} - ${formatDate(endDate)}</p>
+                <p class="text-sm text-gray-600 mb-2">${data.start_date} - ${data.end_date}</p>
                 <div class="grid grid-cols-2 gap-4 mt-3">
                     <div class="text-center p-3 bg-gray-50 rounded-lg">
-                        <p class="text-xl font-bold ${netCalories > 0 ? 'text-red-600' : 'text-green-600'}">
-                            ${netCalories > 0 ? '+' : ''}${netCalories.toFixed(0)}
+                        <p class="text-xl font-bold ${data.total_net_calories > 0 ? 'text-red-600' : 'text-green-600'}">
+                            ${data.total_net_calories > 0 ? '+' : ''}${data.total_net_calories.toFixed(0)}
                         </p>
                         <p class="text-xs text-gray-600">Calorías Netas</p>
                     </div>
                     <div class="text-center p-3 bg-gray-50 rounded-lg">
-                        <p class="text-xl font-bold ${kgFat > 0 ? 'text-red-600' : 'text-green-600'}">
-                            ${kgFat > 0 ? '+' : ''}${kgFat.toFixed(2)}
+                        <p class="text-xl font-bold ${data.kg_fat > 0 ? 'text-red-600' : 'text-green-600'}">
+                            ${data.kg_fat > 0 ? '+' : ''}${data.kg_fat.toFixed(2)}
                         </p>
                         <p class="text-xs text-gray-600">Kg de Grasa</p>
                     </div>
                 </div>
                 <p class="text-xs text-gray-500 mt-2">
-                    ${kgFat > 0 ? '🔺 Aumento de peso estimado' : '🔻 Pérdida de peso estimada'}
+                    ${data.kg_fat > 0 ? '🔺 Aumento de peso estimado' : '🔻 Pérdida de peso estimada'}
                 </p>
             </div>
         `;
-    }, 1000);
+        
+    } catch (error) {
+        console.error('Error calculating weight change:', error);
+        resultDiv.innerHTML = `
+            <div class="text-center text-red-500">
+                <p>Error al calcular el cambio de peso</p>
+            </div>
+        `;
+    }
 }
 
-function formatDate(dateString) {
-    const date = new Date(dateString);
-    return date.toLocaleDateString('es-ES');
-}
-
+// Resto de las funciones permanecen igual...
 function showNotification(message, type = 'info') {
     // Crear notificación temporal
     const notification = document.createElement('div');
@@ -595,6 +749,23 @@ function addBalanceStyles() {
             transform: translateY(-1px);
             box-shadow: 0 4px 8px rgba(0,0,0,0.1);
         }
+        .pagination-btn {
+            padding: 6px 12px;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            background: white;
+            color: #374151;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .pagination-btn:hover:not(:disabled) {
+            background: #f3f4f6;
+            border-color: #9ca3af;
+        }
+        .pagination-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
         #balanceTable {
             border-radius: 8px;
             overflow: hidden;
@@ -620,6 +791,10 @@ document.addEventListener('DOMContentLoaded', function() {
     
     document.getElementById('startDate').value = sevenDaysAgo.toISOString().split('T')[0];
     document.getElementById('endDate').value = today.toISOString().split('T')[0];
+    
+    loadBalanceData('day', 1);
+    // Inicializar controles de paginación
+    updatePaginationControls();
 });
 
 // Exportar funciones para uso global

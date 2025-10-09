@@ -15,29 +15,42 @@
         </p>
     </div>
 
-        <!-- NUEVA SECCIÓN: Balance Calórico Interactivo -->
+    <!-- NUEVA SECCIÓN: Balance Calórico Interactivo -->
     <div class="card mb-8">
         <div class="card-header">
             <h2 class="text-2xl font-bold text-gray-800 mb-2">⚖️ Balance Calórico Detallado</h2>
             <p class="text-gray-600">Controla tu balance energético diario, semanal o mensual</p>
         </div>
 
-        <!-- Selector de período -->
-        <div class="p-6 border-b border-gray-200">
-            <div class="flex flex-wrap gap-4 mb-4">
-                <button onclick="changeBalancePeriod('day')" class="period-btn active" data-period="day">
-                    📅 Diario
-                </button>
-                <button onclick="changeBalancePeriod('week')" class="period-btn" data-period="week">
-                    📊 Semanal
-                </button>
-                <button onclick="changeBalancePeriod('month')" class="period-btn" data-period="month">
-                    🗓️ Mensual
-                </button>
+        <div class="p-6">
+            <!-- Selector de período y controles -->
+            <div class="flex flex-wrap justify-between items-center mb-6">
+                <div class="flex flex-wrap gap-4 mb-4">
+                    <button onclick="changeBalancePeriod('day', 1)" class="period-btn active" data-period="day">
+                        📅 Diario
+                    </button>
+                    <button onclick="changeBalancePeriod('week', 1)" class="period-btn" data-period="week">
+                        📊 Semanal
+                    </button>
+                    <button onclick="changeBalancePeriod('month', 1)" class="period-btn" data-period="month">
+                        🗓️ Mensual
+                    </button>
+                </div>
+                
+                <!-- Paginación -->
+                <div id="paginationControls" class="flex items-center gap-2">
+                    <button onclick="changePage(-1)" class="pagination-btn prev" disabled>
+                        ← Anterior
+                    </button>
+                    <span id="pageInfo" class="text-sm text-gray-600 px-3">Página 1 de 1</span>
+                    <button onclick="changePage(1)" class="pagination-btn next" disabled>
+                        Siguiente →
+                    </button>
+                </div>
             </div>
 
             <!-- Calculadora de cambio de peso -->
-            <div class="bg-gradient-to-r from-purple-50 to-blue-50 p-4 rounded-lg mb-4">
+            <div class="bg-gradient-to-r from-purple-50 to-blue-50 p-4 rounded-lg mb-6">
                 <h3 class="font-semibold text-gray-800 mb-3">🧮 Calculadora de Cambio de Peso</h3>
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <div>
@@ -79,7 +92,7 @@
                                 Ejercicio
                             </th>
                             <th class="py-3 px-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                Total Gastado
+                                Total Gastado
                             </th>
                             <th class="py-3 px-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                                 Balance Neto
@@ -130,7 +143,7 @@
             </div>
         </div>
     </div>
-
+    
     <!-- Header con resumen general -->
     <div
         class="flex flex-col lg:flex-row justify-between items-start lg:items-center mb-8 pb-6 border-b border-gray-200">

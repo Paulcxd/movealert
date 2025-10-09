@@ -1,4 +1,4 @@
-from flask import Blueprint, render_template, g, flash, request, jsonify 
+from flask import Blueprint, render_template, g, flash, request, jsonify
 from blueprints.auth import login_required
 from config import get_db_connection
 import psycopg2
@@ -104,23 +104,41 @@ def get_weekly_stats(user_id, inicio_semana_utc, fin_semana_utc):
         if conn:
             conn.close()
 
-def get_calorie_balance_by_period(user_id, period_type, limit=30):
-    """Obtiene el balance calórico por día, semana o mes"""
+def get_calorie_balance_by_period(user_id, period_type, limit=10, page=1):
+    """Obtiene el balance calórico por día, semana o mes con paginación"""
     conn = get_db_connection()
     try:
         cur = conn.cursor()
+        offset = (page - 1) * limit
         
         if period_type == 'day':
+            # Contar total
+            cur.execute("""
+                SELECT COUNT(*) FROM daily_calorie_balance 
+                WHERE user_id = %s
+            """, (user_id,))
+            total_count = cur.fetchone()[0]
+            
+            # Obtener datos paginados
             cur.execute("""
                 SELECT date, calories_consumed, calories_exercise, bmr_daily, 
                        total_calories_out, net_calories
                 FROM daily_calorie_balance 
                 WHERE user_id = %s 
                 ORDER BY date DESC 
-                LIMIT %s
-            """, (user_id, limit))
+                LIMIT %s OFFSET %s
+            """, (user_id, limit, offset))
             
         elif period_type == 'week':
+            # Contar semanas
+            cur.execute("""
+                SELECT COUNT(DISTINCT DATE_TRUNC('week', date)) 
+                FROM daily_calorie_balance 
+                WHERE user_id = %s
+            """, (user_id,))
+            total_count = cur.fetchone()[0]
+            
+            # Obtener datos semanales paginados
             cur.execute("""
                 SELECT 
                     DATE_TRUNC('week', date) as week_start,
@@ -133,10 +151,19 @@ def get_calorie_balance_by_period(user_id, period_type, limit=30):
                 WHERE user_id = %s 
                 GROUP BY week_start
                 ORDER BY week_start DESC 
-                LIMIT %s
-            """, (user_id, limit))
+                LIMIT %s OFFSET %s
+            """, (user_id, limit, offset))
             
         elif period_type == 'month':
+            # Contar meses
+            cur.execute("""
+                SELECT COUNT(DISTINCT DATE_TRUNC('month', date)) 
+                FROM daily_calorie_balance 
+                WHERE user_id = %s
+            """, (user_id,))
+            total_count = cur.fetchone()[0]
+            
+            # Obtener datos mensuales paginados
             cur.execute("""
                 SELECT 
                     DATE_TRUNC('month', date) as month_start,
@@ -149,8 +176,8 @@ def get_calorie_balance_by_period(user_id, period_type, limit=30):
                 WHERE user_id = %s 
                 GROUP BY month_start
                 ORDER BY month_start DESC 
-                LIMIT %s
-            """, (user_id, limit))
+                LIMIT %s OFFSET %s
+            """, (user_id, limit, offset))
         
         results = cur.fetchall()
         balance_data = []
@@ -165,9 +192,21 @@ def get_calorie_balance_by_period(user_id, period_type, limit=30):
                     'total_calories_out': float(row[4]) if row[4] else 0,
                     'net_calories': float(row[5]) if row[5] else 0
                 })
-            else:
+            elif period_type == 'week':
+                week_start = row[0]
+                week_end = week_start + timedelta(days=6)
                 balance_data.append({
-                    'period': row[0].strftime('%d/%m/%Y'),
+                    'period': f"{week_start.strftime('%d/%m')} - {week_end.strftime('%d/%m/%Y')}",
+                    'calories_consumed': row[1],
+                    'calories_exercise': float(row[2]) if row[2] else 0,
+                    'bmr_daily': float(row[3]) if row[3] else 0,
+                    'total_calories_out': float(row[4]) if row[4] else 0,
+                    'net_calories': float(row[5]) if row[5] else 0
+                })
+            else:  # month
+                month_start = row[0]
+                balance_data.append({
+                    'period': month_start.strftime('%B %Y').title(),
                     'calories_consumed': row[1],
                     'calories_exercise': float(row[2]) if row[2] else 0,
                     'bmr_daily': float(row[3]) if row[3] else 0,
@@ -175,11 +214,16 @@ def get_calorie_balance_by_period(user_id, period_type, limit=30):
                     'net_calories': float(row[5]) if row[5] else 0
                 })
         
-        return balance_data
+        return {
+            'data': balance_data,
+            'total_pages': (total_count + limit - 1) // limit,
+            'current_page': page,
+            'total_count': total_count
+        }
         
     except Exception as e:
         print(f"Error getting calorie balance by period: {e}")
-        return []
+        return {'data': [], 'total_pages': 0, 'current_page': 1, 'total_count': 0}
     finally:
         if conn:
             conn.close()
@@ -222,12 +266,12 @@ def get_calorie_change_between_dates(user_id, start_date, end_date):
 def api_balance_period(period_type):
     """API para obtener datos de balance por período"""
     user_id = g.user['id']
-    limit = request.args.get('limit', 30, type=int)
+    page = request.args.get('page', 1, type=int)
     
     if period_type not in ['day', 'week', 'month']:
         return jsonify({'error': 'Tipo de período no válido'}), 400
     
-    balance_data = get_calorie_balance_by_period(user_id, period_type, limit)
+    balance_data = get_calorie_balance_by_period(user_id, period_type, limit=10, page=page)
     return jsonify(balance_data)
 
 @stats_bp.route('/api/weight-change')
@@ -288,8 +332,9 @@ def progress():
     chart_data_bmr = []
     chart_data_exercise = []
 
-    daily_balance_data = []
-    calorie_change_result = {'total_net_calories': 0, 'kg_fat': 0, 'start_date': '', 'end_date': ''}
+    # Obtener datos iniciales para la tabla (días, página 1)
+    daily_balance_result = get_calorie_balance_by_period(user_id, 'day', limit=10, page=1)
+    daily_balance_data = daily_balance_result['data']
 
     try:
         conn = get_db_connection()
@@ -300,17 +345,14 @@ def progress():
         user_bmr = float(bmr_result[0]) if bmr_result and bmr_result[0] else 0.0
 
         print("Actualizando balances faltantes...")
-        # ✅ CORREGIDO: Usar la nueva función sin parámetros conn, cur
         dias_actualizados = update_missing_balances(user_id)
         if dias_actualizados > 0:
             print(f"Se actualizaron {dias_actualizados} días de balances")
 
         print("Obteniendo resumenes semanales y mensuales...")
-        # ✅ CORREGIDO: Usar la función importada
         weekly_summary_calories, monthly_summary_calories, weekly_summary_consumed, monthly_summary_consumed = get_calories_summary_from_balances(user_id)
 
         print("Obteniendo datos para graficos...")
-        # ✅ CORREGIDO: Usar la función importada
         daily_balances = get_daily_balance_history(user_id, 30)
 
         for i, balance in enumerate(daily_balances):
@@ -371,19 +413,10 @@ def progress():
         print("Totales de por vida calculados")
 
         print("Obteniendo estadisticas actuales...")
-        # ✅ CORREGIDO: Usar la función importada
         daily_stats_today = get_daily_exercise_summary(user_id, hoy_quito, conn, cur)
         daily_stats_yesterday = get_daily_exercise_summary(user_id, ayer_quito, conn, cur)
         current_week_stats = get_weekly_stats(user_id, semana_actual_inicio_utc, semana_actual_fin_utc)
         last_week_stats = get_weekly_stats(user_id, semana_pasada_inicio_utc, semana_pasada_fin_utc)
-
-        print("Obteniendo datos de balance calórico...")
-        # Obtener datos de balance diario para la tabla
-        daily_balance_data = get_calorie_balance_by_period(user_id, 'day', 30)
-
-        # Calcular cambio entre fechas (últimos 7 días como ejemplo)
-        start_date_calc = hoy_quito - timedelta(days=7)
-        calorie_change_result = get_calorie_change_between_dates(user_id, start_date_calc, hoy_quito)
 
         print("Todas las estadisticas cargadas correctamente")
 
@@ -421,4 +454,4 @@ def progress():
                            inicio_semana_actual_quito=inicio_semana_actual_quito,
                            fin_semana_actual_quito=fin_semana_actual_quito,
                            daily_balance_data=daily_balance_data,
-                           calorie_change_result=calorie_change_result)
+                           balance_pagination=daily_balance_result)
