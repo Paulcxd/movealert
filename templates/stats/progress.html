@@ -15,6 +15,122 @@
         </p>
     </div>
 
+        <!-- NUEVA SECCIÓN: Balance Calórico Interactivo -->
+    <div class="card mb-8">
+        <div class="card-header">
+            <h2 class="text-2xl font-bold text-gray-800 mb-2">⚖️ Balance Calórico Detallado</h2>
+            <p class="text-gray-600">Controla tu balance energético diario, semanal o mensual</p>
+        </div>
+
+        <!-- Selector de período -->
+        <div class="p-6 border-b border-gray-200">
+            <div class="flex flex-wrap gap-4 mb-4">
+                <button onclick="changeBalancePeriod('day')" class="period-btn active" data-period="day">
+                    📅 Diario
+                </button>
+                <button onclick="changeBalancePeriod('week')" class="period-btn" data-period="week">
+                    📊 Semanal
+                </button>
+                <button onclick="changeBalancePeriod('month')" class="period-btn" data-period="month">
+                    🗓️ Mensual
+                </button>
+            </div>
+
+            <!-- Calculadora de cambio de peso -->
+            <div class="bg-gradient-to-r from-purple-50 to-blue-50 p-4 rounded-lg mb-4">
+                <h3 class="font-semibold text-gray-800 mb-3">🧮 Calculadora de Cambio de Peso</h3>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Fecha inicial</label>
+                        <input type="date" id="startDate" class="w-full p-2 border border-gray-300 rounded-lg">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Fecha final</label>
+                        <input type="date" id="endDate" class="w-full p-2 border border-gray-300 rounded-lg" 
+                               value="{{ hoy_quito.strftime('%Y-%m-%d') if hoy_quito }}">
+                    </div>
+                    <div class="flex items-end">
+                        <button onclick="calculateWeightChange()" 
+                                class="w-full bg-purple-600 hover:bg-purple-700 text-white py-2 px-4 rounded-lg transition-colors">
+                            Calcular
+                        </button>
+                    </div>
+                </div>
+                <div id="weightChangeResult" class="mt-3 p-3 bg-white rounded-lg shadow-sm hidden">
+                    <!-- Resultados se mostrarán aquí -->
+                </div>
+            </div>
+
+            <!-- Tabla de balance -->
+            <div class="overflow-x-auto">
+                <table class="min-w-full bg-white" id="balanceTable">
+                    <thead>
+                        <tr class="bg-gray-50">
+                            <th class="py-3 px-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                Período
+                            </th>
+                            <th class="py-3 px-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                Calorías Consumidas
+                            </th>
+                            <th class="py-3 px-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                BMR
+                            </th>
+                            <th class="py-3 px-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                Ejercicio
+                            </th>
+                            <th class="py-3 px-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                Total Gastado
+                            </th>
+                            <th class="py-3 px-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                Balance Neto
+                            </th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-200" id="balanceTableBody">
+                        {% for balance in daily_balance_data %}
+                        <tr class="hover:bg-gray-50 transition-colors">
+                            <td class="py-3 px-4 text-sm font-medium text-gray-900">
+                                {{ balance.period }}
+                                {% if balance.period == hoy_quito.strftime('%d/%m/%Y') %}
+                                <span class="bg-green-100 text-green-800 text-xs px-2 py-1 rounded-full ml-2">Hoy</span>
+                                {% endif %}
+                            </td>
+                            <td class="py-3 px-4 text-sm text-blue-600 font-semibold">
+                                {{ balance.calories_consumed|round(0) }} kcal
+                            </td>
+                            <td class="py-3 px-4 text-sm text-purple-600">
+                                {{ balance.bmr_daily|round(0) }} kcal
+                            </td>
+                            <td class="py-3 px-4 text-sm text-green-600">
+                                {{ balance.calories_exercise|round(1) }} kcal
+                            </td>
+                            <td class="py-3 px-4 text-sm text-orange-600 font-semibold">
+                                {{ balance.total_calories_out|round(1) }} kcal
+                            </td>
+                            <td class="py-3 px-4 text-sm font-bold {% if balance.net_calories > 0 %}text-red-600{% else %}text-green-600{% endif %}">
+                                {{ balance.net_calories|round(1) }} kcal
+                                {% if balance.net_calories > 0 %}
+                                <span class="text-xs text-red-500">(Superávit)</span>
+                                {% else %}
+                                <span class="text-xs text-green-500">(Déficit)</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                
+                {% if not daily_balance_data %}
+                <div class="text-center py-8 text-gray-500">
+                    <span class="text-4xl">📊</span>
+                    <p class="mt-2">No hay datos de balance calórico disponibles</p>
+                    <p class="text-sm">Registra ejercicios y alimentos para ver tu balance</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
     <!-- Header con resumen general -->
     <div
         class="flex flex-col lg:flex-row justify-between items-start lg:items-center mb-8 pb-6 border-b border-gray-200">

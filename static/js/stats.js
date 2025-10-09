@@ -477,6 +477,151 @@ window.addEventListener('error', function(e) {
     }
 });
 
+// Funciones para el balance calórico interactivo
+function changeBalancePeriod(periodType) {
+    // Actualizar botones activos
+    document.querySelectorAll('.period-btn').forEach(btn => {
+        btn.classList.remove('active', 'bg-blue-100', 'text-blue-800', 'border-blue-500');
+        btn.classList.add('bg-gray-100', 'text-gray-600', 'border-transparent');
+    });
+    
+    const activeBtn = document.querySelector(`.period-btn[data-period="${periodType}"]`);
+    activeBtn.classList.add('active', 'bg-blue-100', 'text-blue-800', 'border-blue-500');
+    activeBtn.classList.remove('bg-gray-100', 'text-gray-600', 'border-transparent');
+    
+    // Aquí iría la llamada AJAX para cargar datos del período seleccionado
+    console.log(`Cambiando a período: ${periodType}`);
+    // fetch(`/api/balance/${periodType}`)... 
+    // Por ahora solo mostramos un mensaje
+    showNotification(`Mostrando datos ${getPeriodName(periodType)}es`, 'info');
+}
+
+function getPeriodName(periodType) {
+    const names = { 'day': 'diario', 'week': 'semanal', 'month': 'mensual' };
+    return names[periodType] || 'desconocido';
+}
+
+function calculateWeightChange() {
+    const startDate = document.getElementById('startDate').value;
+    const endDate = document.getElementById('endDate').value;
+    const resultDiv = document.getElementById('weightChangeResult');
+    
+    if (!startDate || !endDate) {
+        showNotification('Por favor selecciona ambas fechas', 'error');
+        return;
+    }
+    
+    if (new Date(startDate) > new Date(endDate)) {
+        showNotification('La fecha inicial debe ser anterior a la fecha final', 'error');
+        return;
+    }
+    
+    // Mostrar loading
+    resultDiv.innerHTML = `
+        <div class="flex items-center justify-center">
+            <div class="animate-spin rounded-full h-6 w-6 border-b-2 border-purple-600"></div>
+            <span class="ml-2 text-gray-600">Calculando...</span>
+        </div>
+    `;
+    resultDiv.classList.remove('hidden');
+    
+    // Simular llamada AJAX - en producción esto haría fetch a tu API
+    setTimeout(() => {
+        // Esto es un ejemplo - en producción harías una llamada real al backend
+        const netCalories = Math.random() * 10000 - 5000; // Ejemplo aleatorio
+        const kgFat = netCalories / 7700;
+        
+        resultDiv.innerHTML = `
+            <div class="text-center">
+                <h4 class="font-semibold text-gray-800 mb-2">Resultado del Período</h4>
+                <p class="text-sm text-gray-600 mb-2">${formatDate(startDate)} - ${formatDate(endDate)}</p>
+                <div class="grid grid-cols-2 gap-4 mt-3">
+                    <div class="text-center p-3 bg-gray-50 rounded-lg">
+                        <p class="text-xl font-bold ${netCalories > 0 ? 'text-red-600' : 'text-green-600'}">
+                            ${netCalories > 0 ? '+' : ''}${netCalories.toFixed(0)}
+                        </p>
+                        <p class="text-xs text-gray-600">Calorías Netas</p>
+                    </div>
+                    <div class="text-center p-3 bg-gray-50 rounded-lg">
+                        <p class="text-xl font-bold ${kgFat > 0 ? 'text-red-600' : 'text-green-600'}">
+                            ${kgFat > 0 ? '+' : ''}${kgFat.toFixed(2)}
+                        </p>
+                        <p class="text-xs text-gray-600">Kg de Grasa</p>
+                    </div>
+                </div>
+                <p class="text-xs text-gray-500 mt-2">
+                    ${kgFat > 0 ? '🔺 Aumento de peso estimado' : '🔻 Pérdida de peso estimada'}
+                </p>
+            </div>
+        `;
+    }, 1000);
+}
+
+function formatDate(dateString) {
+    const date = new Date(dateString);
+    return date.toLocaleDateString('es-ES');
+}
+
+function showNotification(message, type = 'info') {
+    // Crear notificación temporal
+    const notification = document.createElement('div');
+    notification.className = `fixed top-4 right-4 p-4 rounded-lg shadow-lg z-50 ${
+        type === 'error' ? 'bg-red-500 text-white' : 
+        type === 'success' ? 'bg-green-500 text-white' : 
+        'bg-blue-500 text-white'
+    }`;
+    notification.textContent = message;
+    
+    document.body.appendChild(notification);
+    
+    setTimeout(() => {
+        notification.remove();
+    }, 3000);
+}
+
+// Agregar estilos CSS para los nuevos elementos
+function addBalanceStyles() {
+    const style = document.createElement('style');
+    style.textContent = `
+        .period-btn {
+            padding: 8px 16px;
+            border: 2px solid transparent;
+            border-radius: 8px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        .period-btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+        #balanceTable {
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        #balanceTable th {
+            background: #f8fafc;
+        }
+        #balanceTable tbody tr {
+            transition: background-color 0.2s ease;
+        }
+    `;
+    document.head.appendChild(style);
+}
+
+// Inicializar la sección de balance cuando el DOM esté listo
+document.addEventListener('DOMContentLoaded', function() {
+    addBalanceStyles();
+    
+    // Establecer fecha por defecto para startDate (hace 7 días)
+    const today = new Date();
+    const sevenDaysAgo = new Date(today);
+    sevenDaysAgo.setDate(today.getDate() - 7);
+    
+    document.getElementById('startDate').value = sevenDaysAgo.toISOString().split('T')[0];
+    document.getElementById('endDate').value = today.toISOString().split('T')[0];
+});
+
 // Exportar funciones para uso global
 if (typeof module !== 'undefined' && module.exports) {
     module.exports = { 
