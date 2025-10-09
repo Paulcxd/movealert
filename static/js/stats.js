@@ -526,6 +526,7 @@ async function loadBalanceData(periodType, page = 1) {
     `;
     
     try {
+        // CORREGIDO: Usar la ruta correcta con /stats/
         const response = await fetch(`/api/balance/${periodType}?page=${page}`);
         
         if (!response.ok) {
@@ -597,6 +598,83 @@ async function loadBalanceData(periodType, page = 1) {
     }
 }
 
+async function calculateWeightChange() {
+    const startDate = document.getElementById('startDate').value;
+    const endDate = document.getElementById('endDate').value;
+    const resultDiv = document.getElementById('weightChangeResult');
+    
+    if (!startDate || !endDate) {
+        showNotification('Por favor selecciona ambas fechas', 'error');
+        return;
+    }
+    
+    if (new Date(startDate) > new Date(endDate)) {
+        showNotification('La fecha inicial debe ser anterior a la fecha final', 'error');
+        return;
+    }
+    
+    // Mostrar loading
+    resultDiv.innerHTML = `
+        <div class="flex items-center justify-center">
+            <div class="animate-spin rounded-full h-6 w-6 border-b-2 border-purple-600"></div>
+            <span class="ml-2 text-gray-600">Calculando...</span>
+        </div>
+    `;
+    resultDiv.classList.remove('hidden');
+    
+    try {
+        const response = await fetch(`/api/weight-change?start_date=${startDate}&end_date=${endDate}`);
+        
+        if (!response.ok) {
+            throw new Error(`Error HTTP: ${response.status}`);
+        }
+        
+        const data = await response.json();
+        
+        if (data.error) {
+            resultDiv.innerHTML = `
+                <div class="text-center text-red-500">
+                    <p>${data.error}</p>
+                </div>
+            `;
+            return;
+        }
+        
+        resultDiv.innerHTML = `
+            <div class="text-center">
+                <h4 class="font-semibold text-gray-800 mb-2">Resultado del Período</h4>
+                <p class="text-sm text-gray-600 mb-2">${data.start_date} - ${data.end_date}</p>
+                <div class="grid grid-cols-2 gap-4 mt-3">
+                    <div class="text-center p-3 bg-gray-50 rounded-lg">
+                        <p class="text-xl font-bold ${data.total_net_calories > 0 ? 'text-red-600' : 'text-green-600'}">
+                            ${data.total_net_calories > 0 ? '+' : ''}${data.total_net_calories.toFixed(0)}
+                        </p>
+                        <p class="text-xs text-gray-600">Calorías Netas</p>
+                    </div>
+                    <div class="text-center p-3 bg-gray-50 rounded-lg">
+                        <p class="text-xl font-bold ${data.kg_fat > 0 ? 'text-red-600' : 'text-green-600'}">
+                            ${data.kg_fat > 0 ? '+' : ''}${data.kg_fat.toFixed(2)}
+                        </p>
+                        <p class="text-xs text-gray-600">Kg de Grasa</p>
+                    </div>
+                </div>
+                <p class="text-xs text-gray-500 mt-2">
+                    ${data.kg_fat > 0 ? '🔺 Aumento de peso estimado' : '🔻 Pérdida de peso estimada'}
+                </p>
+            </div>
+        `;
+        
+    } catch (error) {
+        console.error('Error calculating weight change:', error);
+        resultDiv.innerHTML = `
+            <div class="text-center text-red-500">
+                <p>Error al calcular el cambio de peso</p>
+                <p class="text-sm mt-2">${error.message}</p>
+            </div>
+        `;
+    }
+}
+
 function updatePaginationControls() {
     const prevBtn = document.querySelector('.pagination-btn.prev');
     const nextBtn = document.querySelector('.pagination-btn.next');
@@ -641,77 +719,6 @@ function changePage(direction) {
     const newPage = currentPage + direction;
     if (newPage >= 1 && newPage <= totalPages) {
         changeBalancePeriod(currentPeriod, newPage);
-    }
-}
-
-async function calculateWeightChange() {
-    const startDate = document.getElementById('startDate').value;
-    const endDate = document.getElementById('endDate').value;
-    const resultDiv = document.getElementById('weightChangeResult');
-    
-    if (!startDate || !endDate) {
-        showNotification('Por favor selecciona ambas fechas', 'error');
-        return;
-    }
-    
-    if (new Date(startDate) > new Date(endDate)) {
-        showNotification('La fecha inicial debe ser anterior a la fecha final', 'error');
-        return;
-    }
-    
-    // Mostrar loading
-    resultDiv.innerHTML = `
-        <div class="flex items-center justify-center">
-            <div class="animate-spin rounded-full h-6 w-6 border-b-2 border-purple-600"></div>
-            <span class="ml-2 text-gray-600">Calculando...</span>
-        </div>
-    `;
-    resultDiv.classList.remove('hidden');
-    
-    try {
-        const response = await fetch(`/api/weight-change?start_date=${startDate}&end_date=${endDate}`);
-        const data = await response.json();
-        
-        if (data.error) {
-            resultDiv.innerHTML = `
-                <div class="text-center text-red-500">
-                    <p>${data.error}</p>
-                </div>
-            `;
-            return;
-        }
-        
-        resultDiv.innerHTML = `
-            <div class="text-center">
-                <h4 class="font-semibold text-gray-800 mb-2">Resultado del Período</h4>
-                <p class="text-sm text-gray-600 mb-2">${data.start_date} - ${data.end_date}</p>
-                <div class="grid grid-cols-2 gap-4 mt-3">
-                    <div class="text-center p-3 bg-gray-50 rounded-lg">
-                        <p class="text-xl font-bold ${data.total_net_calories > 0 ? 'text-red-600' : 'text-green-600'}">
-                            ${data.total_net_calories > 0 ? '+' : ''}${data.total_net_calories.toFixed(0)}
-                        </p>
-                        <p class="text-xs text-gray-600">Calorías Netas</p>
-                    </div>
-                    <div class="text-center p-3 bg-gray-50 rounded-lg">
-                        <p class="text-xl font-bold ${data.kg_fat > 0 ? 'text-red-600' : 'text-green-600'}">
-                            ${data.kg_fat > 0 ? '+' : ''}${data.kg_fat.toFixed(2)}
-                        </p>
-                        <p class="text-xs text-gray-600">Kg de Grasa</p>
-                    </div>
-                </div>
-                <p class="text-xs text-gray-500 mt-2">
-                    ${data.kg_fat > 0 ? '🔺 Aumento de peso estimado' : '🔻 Pérdida de peso estimada'}
-                </p>
-            </div>
-        `;
-        
-    } catch (error) {
-        console.error('Error calculating weight change:', error);
-        resultDiv.innerHTML = `
-            <div class="text-center text-red-500">
-                <p>Error al calcular el cambio de peso</p>
-            </div>
-        `;
     }
 }
 
@@ -779,6 +786,34 @@ function addBalanceStyles() {
     `;
     document.head.appendChild(style);
 }
+
+// Función temporal para debuguear las rutas
+async function testRoutes() {
+    console.log('🔍 Probando rutas API...');
+    
+    const routesToTest = [
+        '/stats/api/balance/day?page=1',
+        '/api/balance/day?page=1',
+        '/stats/api/weight-change?start_date=2024-01-01&end_date=2024-01-07',
+        '/api/weight-change?start_date=2024-01-01&end_date=2024-01-07'
+    ];
+    
+    for (const route of routesToTest) {
+        try {
+            const response = await fetch(route);
+            console.log(`${route}: ${response.status} ${response.statusText}`);
+            if (response.ok) {
+                const data = await response.json();
+                console.log('✅ Datos recibidos:', data);
+            }
+        } catch (error) {
+            console.log(`❌ ${route}: ${error.message}`);
+        }
+    }
+}
+
+// Llamar esta función temporalmente para debuguear
+// testRoutes();
 
 // Inicializar la sección de balance cuando el DOM esté listo
 document.addEventListener('DOMContentLoaded', function() {
