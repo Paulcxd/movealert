@@ -103,34 +103,35 @@ def add_meal():
             logger.error(f"❌ Calorías <= 0: {calories}")
             return jsonify({'success': False, 'message': 'Las calorías deben ser mayores a 0'})
         
-        # Manejar fechas - Si no vienen, usar valores por defecto
-        now = datetime.now(ECUADOR_TIMEZONE)
-        one_hour_later = now + timedelta(hours=1)
+        # CORRECCIÓN: Usar hora de Ecuador en lugar de UTC
+        now_ecuador = datetime.now(ECUADOR_TIMEZONE)
+        one_hour_later = now_ecuador + timedelta(hours=1)
         
         if start_eating:
             try:
-                # Convertir string a datetime object
-                start_dt = datetime.fromisoformat(start_eating.replace('Z', '+00:00')).replace(tzinfo=timezone.utc)
+                # CORRECCIÓN: Convertir a zona horaria de Ecuador
+                start_dt = datetime.fromisoformat(start_eating.replace('Z', '+00:00'))
                 start_dt = start_dt.astimezone(ECUADOR_TIMEZONE)
-                logger.info(f"📅 Start eating proporcionado: {start_dt}")
+                logger.info(f"📅 Start eating (Ecuador): {start_dt}")
             except ValueError as e:
                 logger.error(f"❌ Error parseando start_eating: {e}")
                 return jsonify({'success': False, 'message': 'Formato de fecha de inicio inválido'})
         else:
-            start_dt = now
-            logger.info(f"📅 Start eating por defecto: {start_dt}")
+            start_dt = now_ecuador
+            logger.info(f"📅 Start eating por defecto (Ecuador): {start_dt}")
         
         if end_eating:
             try:
-                end_dt = datetime.fromisoformat(end_eating.replace('Z', '+00:00')).replace(tzinfo=timezone.utc)
+                # CORRECCIÓN: Convertir a zona horaria de Ecuador
+                end_dt = datetime.fromisoformat(end_eating.replace('Z', '+00:00'))
                 end_dt = end_dt.astimezone(ECUADOR_TIMEZONE)
-                logger.info(f"📅 End eating proporcionado: {end_dt}")
+                logger.info(f"📅 End eating (Ecuador): {end_dt}")
             except ValueError as e:
                 logger.error(f"❌ Error parseando end_eating: {e}")
                 return jsonify({'success': False, 'message': 'Formato de fecha de fin inválido'})
         else:
             end_dt = one_hour_later
-            logger.info(f"📅 End eating por defecto: {end_dt}")
+            logger.info(f"📅 End eating por defecto (Ecuador): {end_dt}")
         
         # Verificar que end_eating sea después de start_eating
         if end_dt <= start_dt:
@@ -143,7 +144,7 @@ def add_meal():
         
         logger.info(f"💾 Insertando en BD: user_id={g.user['id']}, food_name={food_name}, calories={calories}, start_eating={start_dt}, end_eating={end_dt}")
         
-        # CORRECCIÓN: Usar RETURNING id en el mismo INSERT
+        # CORRECCIÓN: Las fechas ya están en hora de Ecuador, se guardan correctamente
         cur.execute("""
             INSERT INTO calorie_entries (user_id, food_name, calories, start_eating, end_eating)
             VALUES (%s, %s, %s, %s, %s)
@@ -227,30 +228,30 @@ def update_meal(meal_id):
             logger.error(f"❌ Calorías <= 0 en actualización: {calories}")
             return jsonify({'success': False, 'message': 'Las calorías deben ser mayores a 0'})
         
-        # Manejar fechas
+        # CORRECCIÓN: Usar hora de Ecuador
         if start_eating:
             try:
-                start_dt = datetime.fromisoformat(start_eating.replace('Z', '+00:00')).replace(tzinfo=timezone.utc)
+                start_dt = datetime.fromisoformat(start_eating.replace('Z', '+00:00'))
                 start_dt = start_dt.astimezone(ECUADOR_TIMEZONE)
-                logger.info(f"📅 Start eating (update): {start_dt}")
+                logger.info(f"📅 Start eating (Ecuador - update): {start_dt}")
             except ValueError as e:
                 logger.error(f"❌ Error parseando start_eating en update: {e}")
                 return jsonify({'success': False, 'message': 'Formato de fecha de inicio inválido'})
         else:
             start_dt = datetime.now(ECUADOR_TIMEZONE)
-            logger.info(f"📅 Start eating por defecto (update): {start_dt}")
+            logger.info(f"📅 Start eating por defecto (Ecuador - update): {start_dt}")
         
         if end_eating:
             try:
-                end_dt = datetime.fromisoformat(end_eating.replace('Z', '+00:00')).replace(tzinfo=timezone.utc)
+                end_dt = datetime.fromisoformat(end_eating.replace('Z', '+00:00'))
                 end_dt = end_dt.astimezone(ECUADOR_TIMEZONE)
-                logger.info(f"📅 End eating (update): {end_dt}")
+                logger.info(f"📅 End eating (Ecuador - update): {end_dt}")
             except ValueError as e:
                 logger.error(f"❌ Error parseando end_eating en update: {e}")
                 return jsonify({'success': False, 'message': 'Formato de fecha de fin inválido'})
         else:
             end_dt = start_dt + timedelta(hours=1)
-            logger.info(f"📅 End eating por defecto (update): {end_dt}")
+            logger.info(f"📅 End eating por defecto (Ecuador - update): {end_dt}")
         
         conn = get_db_connection()
         cur = conn.cursor()
