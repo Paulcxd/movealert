@@ -1,28 +1,30 @@
-// static/js/nutrition.js - VERSIÓN CORREGIDA
+// static/js/nutrition.js
+// Maneja la interfaz de usuario para el tracker de nutrición
+// Incluye funcionalidades para agregar, editar y eliminar comidas
 
 class NutritionTracker {
     constructor() {
-        console.log('🍽️ Inicializando NutritionTracker...');
         this.initializeEventListeners();
         this.setDefaultTimes();
     }
 
+    /**
+     * Configura todos los event listeners del tracker
+     */
     initializeEventListeners() {
-        console.log('🔗 Configurando event listeners...');
-
-        // Formulario principal
         const mealForm = document.getElementById('mealForm');
         if (!mealForm) {
-            console.error('❌ No se encontró el formulario mealForm');
+            console.error('No se encontró el formulario mealForm');
             return;
         }
 
+        // Formulario principal para agregar comidas
         mealForm.addEventListener('submit', (e) => {
-            console.log('📝 Formulario enviado, previniendo envío tradicional...');
             e.preventDefault();
             this.handleAddMeal(e);
         });
 
+        // Botón limpiar formulario
         document.getElementById('clearForm').addEventListener('click', () => this.clearForm());
 
         // Modal de edición
@@ -38,11 +40,25 @@ class NutritionTracker {
             if (e.target.id === 'editModal') this.closeModal();
         });
 
-        console.log('✅ Event listeners configurados');
+        // Delegación de eventos para comidas existentes
+        document.addEventListener('click', (e) => {
+            if (e.target.classList.contains('edit-meal-btn')) {
+                const mealElement = e.target.closest('.meal-item');
+                this.openEditModal(mealElement);
+            }
+
+            if (e.target.classList.contains('delete-meal-btn')) {
+                const mealElement = e.target.closest('.meal-item');
+                const mealId = mealElement.dataset.mealId;
+                this.deleteMeal(mealId, mealElement);
+            }
+        });
     }
 
+    /**
+     * Establece horas por defecto en el formulario (hora actual + 1 hora)
+     */
     setDefaultTimes() {
-        console.log('🕐 Configurando horas por defecto...');
         const now = new Date();
         const oneHourLater = new Date(now.getTime() + 60 * 60 * 1000);
 
@@ -62,14 +78,14 @@ class NutritionTracker {
         if (startInput && endInput) {
             startInput.value = formatForInput(now);
             endInput.value = formatForInput(oneHourLater);
-            console.log(`⏰ Hora inicio: ${startInput.value}`);
-            console.log(`⏰ Hora fin: ${endInput.value}`);
         }
     }
 
+    /**
+     * Maneja el envío del formulario para agregar nueva comida
+     * @param {Event} e - Evento del formulario
+     */
     async handleAddMeal(e) {
-        console.log('➕ Procesando nueva comida...');
-
         const formData = new FormData(e.target);
         const data = {
             food_name: formData.get('food_name'),
@@ -77,8 +93,6 @@ class NutritionTracker {
             start_eating: formData.get('start_eating'),
             end_eating: formData.get('end_eating')
         };
-
-        console.log('📦 Datos del formulario:', data);
 
         // Validación básica en frontend
         if (!data.food_name || !data.food_name.trim()) {
@@ -91,7 +105,7 @@ class NutritionTracker {
             return;
         }
 
-        // Si no hay fechas, usar valores por defecto
+        // Establecer valores por defecto si no hay fechas
         if (!data.start_eating) {
             const now = new Date();
             data.start_eating = now.toISOString().slice(0, 16);
@@ -102,12 +116,8 @@ class NutritionTracker {
             data.end_eating = oneHourLater.toISOString().slice(0, 16);
         }
 
-        console.log('📦 Datos finales a enviar:', data);
-
         try {
-            console.log('📡 Enviando solicitud POST a /nutrition/add_meal...');
-
-            // Mostrar loading en el botón
+            // Mostrar estado de carga en el botón
             const submitBtn = e.target.querySelector('button[type="submit"]');
             const originalText = submitBtn.innerHTML;
             submitBtn.innerHTML = '⏳ Guardando...';
@@ -121,9 +131,7 @@ class NutritionTracker {
                 body: JSON.stringify(data)
             });
 
-            console.log('📨 Respuesta recibida, status:', response.status);
             const result = await response.json();
-            console.log('📊 Resultado:', result);
 
             if (result.success) {
                 this.showNotification('Comida agregada exitosamente', 'success');
@@ -131,14 +139,14 @@ class NutritionTracker {
                 this.addMealToDOM(result.meal);
                 this.updateTodayCalories();
             } else {
-                this.showNotification(result.message || 'Error desconocido', 'error');
+                this.showNotification(result.message || 'Error al agregar la comida', 'error');
             }
 
         } catch (error) {
-            console.error('❌ Error en handleAddMeal:', error);
+            console.error('Error al agregar comida:', error);
             this.showNotification('Error de conexión al agregar la comida', 'error');
         } finally {
-            // Restaurar botón
+            // Restaurar estado normal del botón
             const submitBtn = e.target.querySelector('button[type="submit"]');
             if (submitBtn) {
                 submitBtn.innerHTML = '💾 Guardar Comida';
@@ -147,9 +155,12 @@ class NutritionTracker {
         }
     }
 
+    /**
+     * Maneja la actualización de una comida existente
+     * @param {Event} e - Evento del formulario de edición
+     */
     async handleUpdateMeal(e) {
         const mealId = document.getElementById('edit_meal_id').value;
-        console.log(`✏️ Actualizando comida ID: ${mealId}`);
 
         const formData = new FormData(e.target);
         const data = {
@@ -158,8 +169,6 @@ class NutritionTracker {
             start_eating: formData.get('start_eating'),
             end_eating: formData.get('end_eating')
         };
-
-        console.log('📦 Datos de actualización:', data);
 
         try {
             const response = await fetch(`/nutrition/update_meal/${mealId}`, {
@@ -171,7 +180,6 @@ class NutritionTracker {
             });
 
             const result = await response.json();
-            console.log('📊 Resultado de actualización:', result);
 
             if (result.success) {
                 this.showNotification('Comida actualizada exitosamente', 'success');
@@ -182,16 +190,18 @@ class NutritionTracker {
                 this.showNotification(result.message, 'error');
             }
         } catch (error) {
-            console.error('❌ Error en handleUpdateMeal:', error);
+            console.error('Error al actualizar comida:', error);
             this.showNotification('Error de conexión al actualizar la comida', 'error');
         }
     }
 
+    /**
+     * Elimina una comida después de confirmación
+     * @param {number} mealId - ID de la comida a eliminar
+     * @param {HTMLElement} mealElement - Elemento DOM de la comida
+     */
     async deleteMeal(mealId, mealElement) {
-        console.log(`🗑️ Solicitando eliminar comida ID: ${mealId}`);
-
         if (!confirm('¿Estás seguro de que quieres eliminar esta comida?')) {
-            console.log('❌ Eliminación cancelada por el usuario');
             return;
         }
 
@@ -201,14 +211,13 @@ class NutritionTracker {
             });
 
             const result = await response.json();
-            console.log('📊 Resultado de eliminación:', result);
 
             if (result.success) {
                 this.showNotification('Comida eliminada exitosamente', 'success');
                 mealElement.remove();
                 this.updateTodayCalories();
 
-                // Si no quedan comidas, mostrar mensaje vacío
+                // Mostrar estado vacío si no quedan comidas
                 const mealsContainer = document.getElementById('mealsContainer');
                 if (mealsContainer && mealsContainer.children.length === 0) {
                     this.showEmptyState();
@@ -217,18 +226,20 @@ class NutritionTracker {
                 this.showNotification(result.message, 'error');
             }
         } catch (error) {
-            console.error('❌ Error en deleteMeal:', error);
+            console.error('Error al eliminar comida:', error);
             this.showNotification('Error de conexión al eliminar la comida', 'error');
         }
     }
 
+    /**
+     * Abre el modal de edición con los datos de la comida
+     * @param {HTMLElement} mealElement - Elemento DOM de la comida a editar
+     */
     openEditModal(mealElement) {
         const mealId = mealElement.dataset.mealId;
         const foodName = mealElement.querySelector('h4').textContent;
         const caloriesText = mealElement.querySelector('.bg-orange-100').textContent;
         const calories = parseInt(caloriesText.replace(' Kcal', ''));
-
-        console.log(`📝 Abriendo modal para editar comida ID: ${mealId}`);
 
         // Obtener fechas del DOM
         const startElement = mealElement.querySelector('.start-time');
@@ -239,15 +250,11 @@ class NutritionTracker {
         // Convertir formato de visualización a formato input datetime-local
         const convertToInputFormat = (dateStr) => {
             if (dateStr === 'No especificado' || !dateStr) return '';
-
-            // Formato: "2025-10-02 19:00" -> "2025-10-02T19:00"
             return dateStr.replace(' ', 'T');
         };
 
         startEating = convertToInputFormat(startEating);
         endEating = convertToInputFormat(endEating);
-
-        console.log(`🍽️ Datos de la comida: ${foodName}, ${calories}Kcal, ${startEating} -> ${endEating}`);
 
         // Llenar el formulario de edición
         document.getElementById('edit_meal_id').value = mealId;
@@ -258,58 +265,65 @@ class NutritionTracker {
 
         // Mostrar modal
         document.getElementById('editModal').classList.remove('hidden');
-        console.log('✅ Modal de edición abierto');
     }
 
+    /**
+     * Cierra el modal de edición
+     */
     closeModal() {
-        console.log('❌ Cerrando modal de edición');
         document.getElementById('editModal').classList.add('hidden');
     }
 
+    /**
+     * Limpia el formulario principal y restablece horas por defecto
+     */
     clearForm() {
-        console.log('🗑️ Limpiando formulario');
         document.getElementById('mealForm').reset();
         this.setDefaultTimes();
     }
 
+    /**
+     * Agrega una nueva comida al DOM
+     * @param {Object} meal - Objeto con los datos de la comida
+     */
     addMealToDOM(meal) {
-        console.log('📝 Agregando comida al DOM:', meal);
         const mealsContainer = document.getElementById('mealsContainer');
         const emptyState = document.getElementById('emptyState');
 
-        // Si está vacío, remover el estado vacío
+        // Remover estado vacío si existe
         if (emptyState) {
-            console.log('🔄 Removiendo estado vacío');
             emptyState.remove();
+        }
 
-            // Crear contenedor si no existe
-            if (!mealsContainer) {
-                const mealsDiv = document.querySelector('.p-4');
-                mealsDiv.innerHTML = '<div class="space-y-3 max-h-96 overflow-y-auto" id="mealsContainer"></div>';
-            }
+        // Crear contenedor si no existe
+        if (!mealsContainer) {
+            const mealsDiv = document.querySelector('.p-4');
+            mealsDiv.innerHTML = '<div class="space-y-3 max-h-96 overflow-y-auto" id="mealsContainer"></div>';
         }
 
         const mealElement = this.createMealElement(meal);
         const container = document.getElementById('mealsContainer');
         container.insertBefore(mealElement, container.firstChild);
-        console.log('✅ Comida agregada al DOM');
     }
 
+    /**
+     * Actualiza una comida existente en el DOM
+     * @param {Object} updatedMeal - Objeto con los datos actualizados de la comida
+     */
     updateMealInDOM(updatedMeal) {
-        console.log('🔄 Actualizando comida en DOM:', updatedMeal);
         const mealElement = document.querySelector(`[data-meal-id="${updatedMeal.id}"]`);
         if (mealElement) {
             const newMealElement = this.createMealElement(updatedMeal);
             mealElement.replaceWith(newMealElement);
-            console.log('✅ Comida actualizada en DOM');
-        } else {
-            console.log('⚠️ Comida no encontrada en DOM para actualizar');
         }
     }
 
+    /**
+     * Crea el elemento DOM para una comida
+     * @param {Object} meal - Objeto con los datos de la comida
+     * @returns {HTMLElement} Elemento DOM de la comida
+     */
     createMealElement(meal) {
-        console.log('🔨 Creando elemento DOM para comida:', meal);
-
         const mealDiv = document.createElement('div');
         mealDiv.className = 'bg-gray-50 p-4 rounded-lg border border-gray-200 meal-item';
         mealDiv.dataset.mealId = meal.id;
@@ -352,15 +366,13 @@ class NutritionTracker {
             </div>
         `;
 
-        // Agregar event listeners a los botones
-        mealDiv.querySelector('.edit-meal-btn').addEventListener('click', () => this.openEditModal(mealDiv));
-        mealDiv.querySelector('.delete-meal-btn').addEventListener('click', () => this.deleteMeal(meal.id, mealDiv));
-
         return mealDiv;
     }
 
+    /**
+     * Muestra el estado vacío cuando no hay comidas
+     */
     showEmptyState() {
-        console.log('📭 Mostrando estado vacío');
         const container = document.querySelector('.p-4');
         container.innerHTML = `
             <div class="text-center py-8 text-gray-500" id="emptyState">
@@ -371,22 +383,22 @@ class NutritionTracker {
         `;
     }
 
+    /**
+     * Actualiza las calorías del día (recarga la página)
+     */
     async updateTodayCalories() {
-        console.log('🔥 Actualizando calorías del día...');
-        try {
-            // Recargar la página para actualizar las calorías del día
-            setTimeout(() => {
-                window.location.reload();
-            }, 1500);
-        } catch (error) {
-            console.error('❌ Error actualizando calorías:', error);
-        }
+        // Recargar la página después de un breve delay para mostrar la notificación
+        setTimeout(() => {
+            window.location.reload();
+        }, 1500);
     }
 
+    /**
+     * Muestra una notificación temporal al usuario
+     * @param {string} message - Mensaje a mostrar
+     * @param {string} type - Tipo de notificación ('success' o 'error')
+     */
     showNotification(message, type) {
-        console.log(`📢 Notificación [${type}]: ${message}`);
-
-        // Crear notificación - CORREGIDO: sin salto de línea en el template string
         const notification = document.createElement('div');
         notification.className = `fixed top-4 right-4 p-4 rounded-lg shadow-lg z-50 ${
             type === 'success' ? 'bg-green-500 text-white' : 'bg-red-500 text-white'
@@ -405,25 +417,6 @@ class NutritionTracker {
 }
 
 // Inicializar cuando el DOM esté listo
-document.addEventListener('DOMContentLoaded', function () {
-    console.log('🚀 DOM cargado, inicializando NutritionTracker...');
-    const tracker = new NutritionTracker();
-
-    // Delegación de eventos para comidas existentes
-    document.addEventListener('click', function (e) {
-        if (e.target.classList.contains('edit-meal-btn')) {
-            console.log('✏️ Botón editar clickeado');
-            const mealElement = e.target.closest('.meal-item');
-            tracker.openEditModal(mealElement);
-        }
-
-        if (e.target.classList.contains('delete-meal-btn')) {
-            console.log('🗑️ Botón eliminar clickeado');
-            const mealElement = e.target.closest('.meal-item');
-            const mealId = mealElement.dataset.mealId;
-            tracker.deleteMeal(mealId, mealElement);
-        }
-    });
-
-    console.log('✅ NutritionTracker inicializado correctamente');
+document.addEventListener('DOMContentLoaded', function() {
+    new NutritionTracker();
 });
