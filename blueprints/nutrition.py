@@ -3,6 +3,7 @@ from blueprints.auth import login_required
 from config import get_db_connection
 import psycopg2
 from datetime import datetime, timedelta, timezone
+import pytz
 from blueprints.calorie_calculations import update_today_balance
 import logging
 
@@ -11,6 +12,9 @@ logging.basicConfig(level=logging.DEBUG)
 logger = logging.getLogger(__name__)
 
 nutrition_bp = Blueprint('nutrition', __name__, template_folder='../templates/nutrition')
+
+# Definir la zona horaria de Ecuador
+ECUADOR_TIMEZONE = pytz.timezone('America/Guayaquil') 
 
 @nutrition_bp.route('/')
 @login_required
@@ -100,13 +104,14 @@ def add_meal():
             return jsonify({'success': False, 'message': 'Las calorías deben ser mayores a 0'})
         
         # Manejar fechas - Si no vienen, usar valores por defecto
-        now = datetime.now(timezone.utc)
+        now = datetime.now(ECUADOR_TIMEZONE)
         one_hour_later = now + timedelta(hours=1)
         
         if start_eating:
             try:
                 # Convertir string a datetime object
                 start_dt = datetime.fromisoformat(start_eating.replace('Z', '+00:00')).replace(tzinfo=timezone.utc)
+                start_dt = start_dt.astimezone(ECUADOR_TIMEZONE)
                 logger.info(f"📅 Start eating proporcionado: {start_dt}")
             except ValueError as e:
                 logger.error(f"❌ Error parseando start_eating: {e}")
@@ -118,6 +123,7 @@ def add_meal():
         if end_eating:
             try:
                 end_dt = datetime.fromisoformat(end_eating.replace('Z', '+00:00')).replace(tzinfo=timezone.utc)
+                end_dt = end_dt.astimezone(ECUADOR_TIMEZONE)
                 logger.info(f"📅 End eating proporcionado: {end_dt}")
             except ValueError as e:
                 logger.error(f"❌ Error parseando end_eating: {e}")
@@ -225,17 +231,19 @@ def update_meal(meal_id):
         if start_eating:
             try:
                 start_dt = datetime.fromisoformat(start_eating.replace('Z', '+00:00')).replace(tzinfo=timezone.utc)
+                start_dt = start_dt.astimezone(ECUADOR_TIMEZONE)
                 logger.info(f"📅 Start eating (update): {start_dt}")
             except ValueError as e:
                 logger.error(f"❌ Error parseando start_eating en update: {e}")
                 return jsonify({'success': False, 'message': 'Formato de fecha de inicio inválido'})
         else:
-            start_dt = datetime.now(timezone.utc)
+            start_dt = datetime.now(ECUADOR_TIMEZONE)
             logger.info(f"📅 Start eating por defecto (update): {start_dt}")
         
         if end_eating:
             try:
                 end_dt = datetime.fromisoformat(end_eating.replace('Z', '+00:00')).replace(tzinfo=timezone.utc)
+                end_dt = end_dt.astimezone(ECUADOR_TIMEZONE)
                 logger.info(f"📅 End eating (update): {end_dt}")
             except ValueError as e:
                 logger.error(f"❌ Error parseando end_eating en update: {e}")
